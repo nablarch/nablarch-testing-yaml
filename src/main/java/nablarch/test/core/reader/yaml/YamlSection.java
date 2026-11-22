@@ -350,10 +350,9 @@ public final class YamlSection {
      * </p>
      *
      * <p>
-     * 検査はこのメソッド 1 箇所に置き、値が通る 2 つの経路から呼ぶ。
-     * データ行とディレクティブは {@link #interpret(String, List, String)} を通り、
-     * FW 制御ヘッダ（{@code fw_header:}）は解釈を行わないため
-     * {@code YamlMessageBuilder#convertFwHeader} から直接呼ぶ。
+     * 検査はこのメソッド 1 箇所に置き、2 つの経路から呼ぶ。
+     * データ行・ディレクティブ・FW 制御ヘッダ（{@code fw_header:}）の値は {@link #interpret(String, List, String)} を通り、
+     * FW 制御ヘッダのキーはインタープリタに通さないため {@code YamlMessageBuilder#convertFwHeader} から直接呼ぶ。
      * </p>
      *
      * <p>

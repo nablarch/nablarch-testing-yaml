@@ -34,10 +34,11 @@ import static nablarch.test.core.reader.yaml.YamlSection.toStr;
  * <p>
  * 本文レコード・データ行・ディレクティブの組み立ては {@link YamlFileBuilder} の処理を再利用する
  * （重複ゼロ）。FW 制御ヘッダ（{@code fw_header:}）は「マップであること」「キーが
- * {@code reader.fwHeaderfields} の名前であること」の検証・文字列化を、
+ * {@code reader.fwHeaderfields} の名前であること」の検証と、値をインタープリタに通す処理
+ * （本文と同じく、Excel 形式と同じ特殊記法を使える）を、
  * <b>実際に読み出すメッセージに対してのみ遅延実行</b>する（同一ファイル内の誤記エントリが他エントリの
- * 読み出しを巻き添えにしない挙動）。値の解釈（interpret）は行わず文字列化のみを行う。
- * ただしこの「巻き添えにしない」範囲は本クラスが行うキーの検査に限られる。値の型は
+ * 読み出しを巻き添えにしない挙動）。
+ * ただしこの「巻き添えにしない」範囲は本クラスが行う処理に限られる。値の型は
  * スキーマ（{@code $defs.fw_header} の {@code additionalProperties: {"type":"string"}}）が検査するため、
  * どれか 1 エントリの {@code fw_header:} の値がクォートなしの数値・真偽値であれば
  * {@code YamlLoader.load} がファイル全体をロード時に落とす。
@@ -129,7 +130,7 @@ public final class YamlMessageBuilder {
                         sendSync ? new MockMessages(id) : new FixedLengthFile(id), map, sendSync,
                         interps, source);
                 Map<String, String> fwHeader = useFwHeader
-                        ? convertFwHeader(map.get(FIELD_FW_HEADER), source)
+                        ? convertFwHeader(map.get(FIELD_FW_HEADER), interps, source)
                         : Collections.<String, String>emptyMap();
                 return new MessageContent(fwHeader, file);
             }
@@ -272,18 +273,26 @@ public final class YamlMessageBuilder {
     }
 
     /**
-     * 生の {@code fw_header} 値を検証・文字列化して {@code Map<String,String>} へ変換する（{@code messages} 経路のみ呼ばれる）。
+     * 生の {@code fw_header} 値を検証し、{@code Map<String,String>} へ変換する（{@code messages} 経路のみ呼ばれる）。
      *
      * <p>
-     * 値は文字列化のみで解釈（interpret）はしない。マップ以外が指定された場合、および
+     * 値は {@link YamlSection#interpret(String, List, String)} でインタープリタに通す。
+     * Excel 形式（本体の {@code MessageParser}）も FW 制御ヘッダの値をインタープリタに通すため、
+     * 特殊記法（{@code ${半角数字,10}} など）を同じく使える。キーはディレクティブのキーと同じくインタープリタに通さず、
+     * {@code reader.fwHeaderfields} の名前と完全一致で照合する。Excel 形式はキーのセルもインタープリタに通すが、
+     * 既定のキーの名前（{@code requestId} など）は特殊記法を含まないため、結果は同じになる
+     * （{@code reader.fwHeaderfields} に特殊記法を含む名前を設定することは想定しない）。
+     * インタープリタで変わるキー（名前の前後にクォートの文字を含むものなど）を書いた場合は、YAML 形式では許可されないキーとして
+     * 例外になり、黙って結果が変わることはない。マップ以外が指定された場合、および
      * {@code fwHeaderFields()} に無いキーが記載された場合は出所付きで
      * {@link IllegalStateException} を投げる。
      * </p>
      *
      * <p>
-     * 解釈を通さないため {@link YamlSection#interpret(String, List, String)} の検査に載らない。
-     * キー・値ともに {@code YamlSection#rejectLiteralCr} を直接呼んで、
-     * バックスラッシュと {@code r} の 2 文字を含む値を他の経路と同じく拒否する。
+     * キーはインタープリタに通さないため {@link YamlSection#interpret(String, List, String)} の検査に載らない。
+     * キーには {@code YamlSection#rejectLiteralCr} を直接呼び、
+     * バックスラッシュと {@code r} の 2 文字を含むキーを、他の経路と同じく拒否する
+     * （値は {@link YamlSection#interpret(String, List, String)} の中で検査される）。
      * </p>
      *
      * <p>
@@ -295,10 +304,12 @@ public final class YamlMessageBuilder {
      * </p>
      *
      * @param fwHeaderObj 生の fw_header 値（マップ／その他／null）
+     * @param interps     値に適用するインタープリタチェーン
      * @param source      出所（例外メッセージ用。{@code "messages entry id='req001'"} の形）
      * @return FW 制御ヘッダ Map（省略時・null 時は空 Map）
      */
-    private Map<String, String> convertFwHeader(Object fwHeaderObj, String source) {
+    private Map<String, String> convertFwHeader(Object fwHeaderObj, List<TestDataInterpreter> interps,
+                                                String source) {
         if (fwHeaderObj == null) {
             return Collections.emptyMap();
         }
@@ -323,9 +334,7 @@ public final class YamlMessageBuilder {
                         "fw_header in " + source + " has unknown key '" + key + "'. "
                                 + "allowed keys (" + FW_HEADER_KEY + "): " + formatAllowedFields(allowedFields));
             }
-            String value = objectToString(kv.getValue());
-            YamlSection.rejectLiteralCr(value, source);
-            fwHeader.put(key, value);
+            fwHeader.put(key, YamlSection.interpret(objectToString(kv.getValue()), interps, source));
         }
         return fwHeader;
     }

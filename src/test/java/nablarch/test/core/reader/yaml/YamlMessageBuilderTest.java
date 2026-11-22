@@ -242,6 +242,68 @@ public class YamlMessageBuilderTest {
     }
 
     /**
+     * [YamlMessageBuilder] buildMessagePool: {@code fw_header} の値に書いた特殊記法が展開されること。
+     *
+     * <p>
+     * 何を担保するか: Excel 形式（本体の {@code MessageParser}）は FW 制御ヘッダの値もインタープリタに通すため、
+     * 特殊記法を使える。YAML 形式でも同じく展開され、記法を書いていない値はそのまま残ること。
+     * </p>
+     *
+     * <p>
+     * Given: messages の fw_header に requestId: "${半角数字,10}"、userId: "user01"<br>
+     * When:  buildMessagePool(yaml, "messages", "req001", path) を呼ぶ<br>
+     * Then:  requestId は半角数字 10 文字に展開され、userId は "user01" のままであること
+     * </p>
+     */
+    @Test
+    public void buildMessagePool_interpretsSpecialNotationInFwHeaderValue() throws Exception {
+        // Given
+        Map<String, Object> fwHeaderValue = new LinkedHashMap<>();
+        fwHeaderValue.put("requestId", "${半角数字,10}");
+        fwHeaderValue.put("userId", "user01");
+        Map<String, Object> yaml = yamlWithFwHeader("req001", fwHeaderValue);
+
+        // When
+        MessagePool result = buildMessagePool(yaml, "messages", "req001", DIR);
+
+        // Then
+        Map<String, String> fwHeader = getFwHeader(result);
+        assertThat("requestId が半角数字 10 文字に展開されること: " + fwHeader.get("requestId"),
+                fwHeader.get("requestId").matches("[0-9]{10}"), is(true));
+        assertThat("記法を書いていない userId はそのままであること", fwHeader.get("userId"), is("user01"));
+    }
+
+    /**
+     * [YamlMessageBuilder] buildMessageContent: 値を加工しないインタープリタ（{@link InterpreterResolver#raw()}）では、
+     * {@code fw_header} の値に書いた特殊記法が展開されずに残ること。
+     *
+     * <p>
+     * 何を担保するか: 変換ツールは {@link InterpreterResolver#raw()} で読み、特殊記法を書いたまま変換する。
+     * FW 制御ヘッダの値はインタープリタに通るが、この経路では値が変わらないこと。
+     * </p>
+     *
+     * <p>
+     * Given: messages の fw_header に requestId: "${半角数字,10}"<br>
+     * When:  {@link InterpreterResolver#raw()} を渡したビルダで buildMessageContent を呼ぶ<br>
+     * Then:  requestId が "${半角数字,10}" のままであること
+     * </p>
+     */
+    @Test
+    public void buildMessageContent_rawResolverKeepsSpecialNotationInFwHeaderValue() {
+        // Given
+        Map<String, Object> fwHeaderValue = new LinkedHashMap<>();
+        fwHeaderValue.put("requestId", "${半角数字,10}");
+        Map<String, Object> yaml = yamlWithFwHeader("req001", fwHeaderValue);
+        YamlMessageBuilder rawBuilder = new YamlMessageBuilder(InterpreterResolver.raw());
+
+        // When
+        MessageContent content = rawBuilder.buildMessageContent(yaml, "messages", "req001", true, DIR);
+
+        // Then
+        assertThat(content.getFwHeader().get("requestId"), is("${半角数字,10}"));
+    }
+
+    /**
      * [YamlMessageBuilder] buildMessagePool: 存在しない ID を指定した場合は null が返ること。
      *
      * <p>
