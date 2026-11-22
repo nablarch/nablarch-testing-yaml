@@ -2,7 +2,6 @@ package nablarch.test.core.messaging;
 
 import nablarch.fw.messaging.MessageSenderSettings;
 import nablarch.fw.messaging.SyncMessage;
-import nablarch.test.core.reader.YamlTestDataParser;
 import nablarch.test.support.SystemRepositoryResource;
 import nablarch.test.support.db.helper.DatabaseTestRunner;
 import org.junit.After;
@@ -42,7 +41,6 @@ public class YamlRequestTestingMessagingClientTest {
     @After
     public void after() {
         RequestTestingMessagingClient.clearSendingMessageCache();
-        YamlTestDataParser.clearCacheForTest();
     }
 
     /**

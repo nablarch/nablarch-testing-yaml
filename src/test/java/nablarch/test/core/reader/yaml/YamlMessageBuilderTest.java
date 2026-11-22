@@ -78,7 +78,6 @@ public class YamlMessageBuilderTest {
 
     @After
     public void after() {
-        YamlLoader.clearCacheForTest();
         // reader.fwHeaderfields を設定したテストの影響を他テストへ持ち越さない（空文字は未設定と同じ扱い）
         repositoryResource.addComponent(FW_HEADER_FIELDS_KEY, "");
     }

@@ -3,10 +3,8 @@ package nablarch.test.core.messaging;
 import nablarch.core.util.FilePathSetting;
 import nablarch.fw.messaging.MessageSenderSettings;
 import nablarch.fw.messaging.SyncMessage;
-import nablarch.test.core.reader.YamlTestDataParser;
 import nablarch.test.support.SystemRepositoryResource;
 import nablarch.test.support.db.helper.DatabaseTestRunner;
-import org.junit.After;
 import org.junit.ClassRule;
 import org.junit.Rule;
 import org.junit.Test;
@@ -43,11 +41,6 @@ public class YamlMockMessagingClientTest {
     /** テストの中で書き換える応答電文を置くディレクトリ。 */
     @Rule
     public TemporaryFolder temporaryFolder = new TemporaryFolder();
-
-    @After
-    public void after() {
-        YamlTestDataParser.clearCacheForTest();
-    }
 
     /**
      * リクエスト ID と同じ名前のディレクトリ配下の YAML から、応答電文を読めること。

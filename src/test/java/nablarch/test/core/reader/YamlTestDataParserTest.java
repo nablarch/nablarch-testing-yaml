@@ -18,7 +18,6 @@ import nablarch.test.support.SystemRepositoryResource;
 import nablarch.test.support.log.app.OnMemoryLogWriter;
 import nablarch.test.support.db.helper.DatabaseTestRunner;
 import nablarch.test.support.db.helper.VariousDbTestHelper;
-import org.junit.After;
 import org.junit.Before;
 import org.junit.BeforeClass;
 import org.junit.ClassRule;
@@ -87,12 +86,6 @@ public class YamlTestDataParserTest {
         sut.setDbInfo(dbInfo);
         sut.setDefaultValues(defaultValues);
         sut.setInterpreters(interpreters);
-    }
-
-    @After
-    public void after() {
-        // static YAML_CACHE をリセットしてテスト間の汚染を防ぐ（B-5）
-        YamlTestDataParser.clearCacheForTest();
     }
 
     // ========================================================================

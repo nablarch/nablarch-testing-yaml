@@ -212,16 +212,6 @@ public class YamlTestDataParser extends BasicTestDataParser {
         return messageBuilder.buildSendSyncList(yaml, sectionKey, id, path);
     }
 
-    /**
-     * テスト専用: YAML ローダのキャッシュをクリアする。
-     * <p>
-     * YAML テスト間で {@link YamlLoader} のキャッシュが持ち越されないよう、{@code @After} 等から呼ぶ。
-     * </p>
-     */
-    public static void clearCacheForTest() {
-        YamlLoader.clearCacheForTest();
-    }
-
     private void rebuildBuilders() {
         InterpreterResolver resolver = InterpreterResolver.withBinaryFile(interpreters);
         tableBuilder = new YamlTableDataBuilder(dbInfo, defaultValues, resolver);

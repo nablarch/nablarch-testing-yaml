@@ -5,7 +5,6 @@ import nablarch.test.support.SystemRepositoryResource;
 import nablarch.test.support.db.helper.DatabaseTestRunner;
 import nablarch.test.support.db.helper.VariousDbTestHelper;
 import org.apache.poi.hssf.usermodel.HSSFWorkbook;
-import org.junit.After;
 import org.junit.BeforeClass;
 import org.junit.ClassRule;
 import org.junit.Rule;
@@ -49,11 +48,6 @@ public class YamlMasterDataSetUpperTest {
     @BeforeClass
     public static void beforeClass() {
         VariousDbTestHelper.createTable(TestTable.class);
-    }
-
-    @After
-    public void after() {
-        YamlTestDataParser.clearCacheForTest();
     }
 
     /**

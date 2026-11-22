@@ -1,6 +1,5 @@
 package nablarch.test.core.reader.yaml;
 
-import org.junit.After;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
@@ -39,11 +38,6 @@ public class YamlLoaderTest {
     /** 大きな YAML ファイルを生成するための一時ディレクトリ。 */
     @Rule
     public TemporaryFolder temporaryFolder = new TemporaryFolder();
-
-    @After
-    public void after() {
-        YamlLoader.clearCacheForTest();
-    }
 
     // ========================================================================
     // load: YAML ファイルを正常にロードできること

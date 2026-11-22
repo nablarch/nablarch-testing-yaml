@@ -8,7 +8,6 @@ import nablarch.test.core.util.interpreter.TestDataInterpreter;
 import nablarch.test.support.SystemRepositoryResource;
 import nablarch.test.support.db.helper.DatabaseTestRunner;
 import nablarch.test.support.db.helper.VariousDbTestHelper;
-import org.junit.After;
 import org.junit.Before;
 import org.junit.BeforeClass;
 import org.junit.ClassRule;
@@ -135,11 +134,6 @@ public class YamlBlankEntryOracleTest {
         sut.setDefaultValues(new BasicDefaultValues());
         sut.setInterpreters(
                 DocumentedYamlInterpreters.forTestData());
-    }
-
-    @After
-    public void after() {
-        YamlTestDataParser.clearCacheForTest();
     }
 
     /**

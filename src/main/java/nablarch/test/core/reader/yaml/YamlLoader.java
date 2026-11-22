@@ -247,16 +247,4 @@ public final class YamlLoader {
     public static boolean isDataExisting(String basePath, String resourceName) {
         return new File(buildFilePath(basePath, resourceName)).isFile();
     }
-
-    /**
-     * テスト専用: YAML キャッシュを全件クリアする。
-     *
-     * <p>
-     * 各テストメソッドの {@code @After} から呼び出すことで、テスト間のキャッシュ汚染を防ぐ。
-     * プロダクションコードからは呼び出さないこと。
-     * </p>
-     */
-    public static void clearCacheForTest() {
-        YAML_CACHE.clear();
-    }
 }

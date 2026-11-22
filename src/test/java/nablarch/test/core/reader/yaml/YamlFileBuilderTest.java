@@ -13,7 +13,6 @@ import nablarch.test.core.reader.DocumentedYamlInterpreters;
 import nablarch.test.core.util.interpreter.TestDataInterpreter;
 import nablarch.test.support.SystemRepositoryResource;
 import nablarch.test.support.db.helper.DatabaseTestRunner;
-import org.junit.After;
 import org.junit.Before;
 import org.junit.ClassRule;
 import org.junit.Test;
@@ -66,11 +65,6 @@ public class YamlFileBuilderTest {
         // YAML 形式のインタープリタリスト（DateTimeInterpreter・CompositeInterpreter の 2 つだけ）を使う。
         List<TestDataInterpreter> interpreters = DocumentedYamlInterpreters.forTestData();
         builder = new YamlFileBuilder(InterpreterResolver.withBinaryFile(interpreters));
-    }
-
-    @After
-    public void after() {
-        YamlLoader.clearCacheForTest();
     }
 
     // ビルダ（YAML Map → 本体器）を通すヘルパー。
