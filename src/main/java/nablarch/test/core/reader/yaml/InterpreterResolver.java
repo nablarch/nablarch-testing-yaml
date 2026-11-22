@@ -37,7 +37,8 @@ public interface InterpreterResolver {
     }
 
     /**
-     * 変換ツール（読み込み）用。インタープリタを一切積まず、値を記法のまま（未加工）扱う。
+     * インタープリタを 1 つも積まず、値を記法のまま扱うリゾルバを返す。
+     * 変換ツール（nablarch-testing-converter）が使う。
      *
      * @return 常に空のチェーンを返すリゾルバ
      */

@@ -92,9 +92,8 @@ public final class YamlMessageBuilder {
      * メッセージ系セクションから指定 ID の本文（固定長ファイル）と FW 制御ヘッダを組み立てる。
      *
      * <p>
-     * {@link #buildMessagePool} が {@link RequestTestingMessagePool} へ包む前の生の構成要素を返す。
-     * 変換ツールは本体 {@link MessagePool} の
-     * {@code getSource()} が別パッケージから不可視なため、本メソッドで本文の {@link FixedLengthFile} を直接受け取る。
+     * {@link #buildMessagePool} が {@link RequestTestingMessagePool} へ包む前の構成要素を返す。
+     * 本体の {@link MessagePool} は本文を返す public なメソッドを持たないため、本文の {@link FixedLengthFile} が必要な場合は、このメソッドを使う。
      * </p>
      *
      * @param yaml        YAML トップレベル Map
@@ -164,21 +163,20 @@ public final class YamlMessageBuilder {
     }
 
     /**
-     * メッセージ系セクションから指定グループの SendSync 用本文（固定長ファイルの器）リストを組み立てる。
+     * メッセージ系セクションから、指定したグループの同期応答メッセージ送信の本文（固定長ファイル）のリストを組み立てる。
+     * 変換ツール（nablarch-testing-converter）が使う。
      *
      * <p>
-     * {@link #buildSendSyncList} が {@link RequestTestingMessagePool} へ包む前の本文をそのまま返す
-     * （変換ツール用）。各 {@link MockMessages} の {@link nablarch.test.core.file.DataFile#getPath() path} は
+     * {@link #buildSendSyncList} が {@link RequestTestingMessagePool} へ包む前の本文を返す。
+     * 各 {@link MockMessages} の {@link nablarch.test.core.file.DataFile#getPath() path} は
      * エントリの {@code id}（無指定は空文字）に一致する。
-     * </p>
-     * <p>
-     * 本メソッドは変換ツール専用であり、グループ ID は角括弧なしの生値で照合する
+     * グループ ID は、角括弧の無い値のまま照合する
      * （{@link #buildSendSyncList} は角括弧付きの整形済み ID で照合する）。
      * </p>
      *
      * @param yaml       YAML トップレベル Map
      * @param sectionKey セクションキー
-     * @param groupId    グループ ID（生値で一致比較する）
+     * @param groupId    グループ ID（角括弧の無い値）
      * @param basePath   取得元パス
      * @return 本文（固定長ファイル）リスト（記述順。対象が無ければ空）
      * @throws IllegalStateException 値がバックスラッシュと {@code r} の 2 文字を含む場合
