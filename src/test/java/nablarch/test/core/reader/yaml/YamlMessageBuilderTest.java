@@ -6,6 +6,7 @@ import nablarch.test.core.file.FixedLengthFile;
 import nablarch.test.core.messaging.MessagePool;
 import nablarch.test.core.messaging.RequestTestingMessagePool;
 import nablarch.test.core.reader.DataType;
+import nablarch.test.core.reader.DocumentedYamlInterpreters;
 import nablarch.test.core.reader.MessageParser;
 import nablarch.test.core.util.interpreter.TestDataInterpreter;
 import nablarch.test.support.SystemRepositoryResource;
@@ -71,7 +72,7 @@ public class YamlMessageBuilderTest {
     @Before
     public void before() {
         // 電文用のインタープリタリスト（CompositeInterpreter の 1 つだけ）を使う。
-        List<TestDataInterpreter> interpreters = repositoryResource.getComponent("yamlMessagingInterpreters");
+        List<TestDataInterpreter> interpreters = DocumentedYamlInterpreters.forMessaging();
         builder = new YamlMessageBuilder(InterpreterResolver.withBinaryFile(interpreters));
     }
 
@@ -2105,29 +2106,5 @@ public class YamlMessageBuilderTest {
         // Then
         assertNotNull(result);
         assertThat("raw() の resolve は常に空リストを返すこと", result.isEmpty(), is(true));
-    }
-
-    /**
-     * [YamlMessageBuilder] 電文用のインタープリタリストが CompositeInterpreter の 1 つだけであること。
-     *
-     * <p>
-     * null・空文字・ダブルクォート・改行文字は YAML のパーサが構文として解釈するため、Excel 形式で
-     * 必要な NullInterpreter・QuotationTrimmer は指定しない。<br>
-     * Given: unit-test.xmlが定義する yamlMessagingInterpreters<br>
-     * When:  リポジトリから yamlMessagingInterpreters を取得する<br>
-     * Then:  CompositeInterpreter の 1 件だけであること
-     * </p>
-     */
-    @Test
-    public void yamlMessagingInterpretersIsOnlyDocumentedOne() {
-        // Given / When
-        List<TestDataInterpreter> messagingInterpreters =
-                repositoryResource.getComponent("yamlMessagingInterpreters");
-
-        // Then
-        assertNotNull("yamlMessagingInterpreters コンポーネントが定義されていること", messagingInterpreters);
-        assertThat("yamlMessagingInterpreters は 1 件だけであること", messagingInterpreters.size(), is(1));
-        assertThat("1 件目は CompositeInterpreter であること", messagingInterpreters.get(0),
-                is(instanceOf(nablarch.test.core.util.interpreter.CompositeInterpreter.class)));
     }
 }

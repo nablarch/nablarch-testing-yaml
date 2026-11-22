@@ -1,6 +1,7 @@
 package nablarch.test.core.db;
 
 import nablarch.core.db.connection.TransactionManagerConnection;
+import nablarch.test.core.reader.DocumentedYamlInterpreters;
 import nablarch.test.core.reader.YamlTestDataParser;
 import nablarch.test.core.util.interpreter.TestDataInterpreter;
 import nablarch.test.support.SystemRepositoryResource;
@@ -58,7 +59,7 @@ public class YamlDateNotationTest {
     @Before
     public void before() {
         DbInfo dbInfo = repositoryResource.getComponent("dbInfo");
-        List<TestDataInterpreter> interpreters = repositoryResource.getComponent("yamlInterpreters");
+        List<TestDataInterpreter> interpreters = DocumentedYamlInterpreters.forTestData();
         sut = new YamlTestDataParser();
         sut.setDbInfo(dbInfo);
         sut.setDefaultValues(new BasicDefaultValues());

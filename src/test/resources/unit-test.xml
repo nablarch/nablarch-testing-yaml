@@ -1,84 +1,58 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!--
+テスト用のコンポーネント設定ファイル。
+解説書（テスティングフレームワークの導入、テストデータの設定、システム日時と採番の固定の各ページ）の
+設定に従って組み立てる。
+-->
 <component-configuration xmlns="http://tis.co.jp/nablarch/component-configuration"
                          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
                          xsi:schemaLocation="http://tis.co.jp/nablarch/component-configuration ./component-configuration.xsd">
-  <!-- フレームワークコンポーネント設定ファイル -->
-  <import file="framework.xml"/>
+
+  <!-- 本番用のコンポーネント設定ファイルの代わり（データベース接続。nablarch-test-support が提供する） -->
+  <import file="db-default.xml"/>
   <!-- テスト用コンバータ設定ファイル -->
   <import file="convertorSetting.xml"/>
 
-  <!-- テスト用設定値 -->
-  <config-file file="unit-test.config"/>
+  <!-- テスティングフレームワークのデフォルト設定 -->
+  <import file="nablarch/test/test-data.xml"/>
 
-  <!-- テストデータを解析するコンポーネント（解説書の YAML 形式の設定） -->
-  <component name="testDataParser" class="nablarch.test.core.reader.YamlTestDataParser">
-    <property name="dbInfo" ref="dbInfo"/>
-    <property name="interpreters" ref="yamlInterpreters"/>
+  <!--
+  テストデータの投入・取得に使用するトランザクション。
+  db-default.xml はトランザクションのファクトリを jdbcTransactionFactory という名前で登録しているため、
+  nablarch/test/test-transaction.xml は import せず、同じ内容を定義する。
+  -->
+  <component name="testTran" class="nablarch.core.db.transaction.SimpleDbTransactionManager">
+    <property name="dbTransactionName" value="test"/>
+    <property name="connectionFactory" ref="connectionFactory"/>
+    <property name="transactionFactory" ref="jdbcTransactionFactory"/>
+  </component>
+  <component name="testFwTran" class="nablarch.core.db.transaction.SimpleDbTransactionManager">
+    <property name="dbTransactionName" value="test-fw"/>
+    <property name="connectionFactory" ref="connectionFactory"/>
+    <property name="transactionFactory" ref="jdbcTransactionFactory"/>
   </component>
 
-  <!-- テストデータ記法の解釈を行うクラス群（Excel 用：QuotationTrimmer を含む） -->
-  <list name="interpreters">
-    <!-- null変換 -->
-    <component class="nablarch.test.core.util.interpreter.NullInterpreter"/>
-    <!-- 引用符を外す（Excel 上の """ → " 変換。YAML 経路では使用しない） -->
-    <component
-            class="nablarch.test.core.util.interpreter.QuotationTrimmer"/>
-    <!-- システム時刻記法 -->
-    <component
-            class="nablarch.test.core.util.interpreter.DateTimeInterpreter">
-      <property name="systemTimeProvider" ref="dateProvider"/>
-    </component>
-    <!-- 改行コードを変換する -->
-    <component class="nablarch.test.core.util.interpreter.LineSeparatorInterpreter"/>
-    <!-- 文字列増幅 -->
-    <component
-            class="nablarch.test.core.util.interpreter.CompositeInterpreter">
-      <property name="interpreters">
-        <list>
-          <component
-                  class="nablarch.test.core.util.interpreter.BasicJapaneseCharacterInterpreter"/>
-        </list>
-      </property>
-    </component>
-  </list>
+  <!-- テーブルの主キー・カラム名・カラム型をデータベースのメタデータから取得する -->
+  <component name="dbInfo" class="nablarch.test.core.db.GenericJdbcDbInfo">
+    <property name="dataSource" ref="dataSource"/>
+    <property name="schema" value="${nablarch.db.schema}"/>
+  </component>
 
-  <!-- YAML形式のテストデータ記法の解釈を行うクラス群
-       null・空文字・ダブルクォート・改行文字は YAML のパーサが構文として解釈するため、
-       Excel 形式で必要な NullInterpreter・QuotationTrimmer・LineSeparatorInterpreter は指定しない。
-       とりわけ NullInterpreter を指定すると、文字列として記述した "null" も Java の null になり、
-       両者を区別できなくなる。 -->
-  <list name="yamlInterpreters">
-    <!-- システム時刻記法 -->
-    <component
-            class="nablarch.test.core.util.interpreter.DateTimeInterpreter">
-      <property name="systemTimeProvider" ref="dateProvider"/>
-    </component>
-    <!-- 文字列増幅 -->
-    <component
-            class="nablarch.test.core.util.interpreter.CompositeInterpreter">
-      <property name="interpreters">
-        <list>
-          <component
-                  class="nablarch.test.core.util.interpreter.BasicJapaneseCharacterInterpreter"/>
-        </list>
-      </property>
-    </component>
-  </list>
+  <!-- システム日時を固定する -->
+  <component name="systemTimeProvider" class="nablarch.test.FixedSystemTimeProvider">
+    <property name="fixedDate" value="20100914123456"/>
+  </component>
 
-  <!-- YAML形式の電文用テストデータ記法の解釈を行うクラス群
-       電文では ${systemTime} 等のシステム時刻記法を使わないため、文字列増幅の1つだけを指定する。 -->
-  <list name="yamlMessagingInterpreters">
-    <!-- 文字列増幅 -->
-    <component
-            class="nablarch.test.core.util.interpreter.CompositeInterpreter">
-      <property name="interpreters">
-        <list>
-          <component
-                  class="nablarch.test.core.util.interpreter.BasicJapaneseCharacterInterpreter"/>
-        </list>
-      </property>
-    </component>
-  </list>
+  <!-- テストデータを解析するコンポーネント -->
+  <component name="testDataParser" class="nablarch.test.core.reader.YamlTestDataParser">
+    <property name="dbInfo" ref="dbInfo"/>
+    <property name="interpreters">
+      <list>
+        <component-ref name="dateTimeInterpreter"/>
+        <component-ref name="compositeInterpreter"/>
+      </list>
+    </property>
+  </component>
 
   <!-- デフォルトディレクティブ（共通） -->
   <map name="defaultDirectives">
@@ -98,5 +72,8 @@
 
   <component name="filePathSetting"
              class="nablarch.core.util.FilePathSetting" autowireType="None"/>
+
+  <!-- テスト用の環境設定ファイル -->
+  <config-file file="unit-test.config"/>
 
 </component-configuration>

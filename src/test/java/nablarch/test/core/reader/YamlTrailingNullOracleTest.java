@@ -38,7 +38,7 @@ import static org.junit.Assert.assertThat;
  * {@link BasicTestDataParser}（{@link PoiXlsReader} と、{@code NullInterpreter}・
  * {@code QuotationTrimmer}・{@code LineSeparatorInterpreter} を含む {@code interpreters}）で読む。
  * YAML 側の入力は {@code YamlTrailingNullOracleTest/trailingNull.yaml} に手書きし、
- * {@link YamlTestDataParser}（{@code yamlInterpreters}）で読む。
+ * {@link YamlTestDataParser}（YAML 形式用のインタープリタ）で読む。
  * インタープリタが異なるのは、YAML ではクォート無しの {@code null} と {@code ""} を
  * YAML パーサ自身が Java の {@code null}・空文字にするためで、両者は同じ意味集合を表す。
  * </p>
@@ -88,7 +88,7 @@ public class YamlTrailingNullOracleTest {
         sut.setDbInfo(repositoryResource.getComponent("dbInfo"));
         sut.setDefaultValues(new BasicDefaultValues());
         sut.setInterpreters(
-                repositoryResource.<List<TestDataInterpreter>>getComponent("yamlInterpreters"));
+                DocumentedYamlInterpreters.forTestData());
     }
 
     @After

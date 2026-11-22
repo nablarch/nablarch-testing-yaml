@@ -81,7 +81,7 @@ public class YamlTestDataParserTest {
         DbInfo dbInfo = repositoryResource.getComponent("dbInfo");
         DefaultValues defaultValues = new BasicDefaultValues();
         List<nablarch.test.core.util.interpreter.TestDataInterpreter> interpreters =
-                repositoryResource.getComponent("yamlInterpreters");
+                DocumentedYamlInterpreters.forTestData();
 
         sut = new YamlTestDataParser();
         sut.setDbInfo(dbInfo);
@@ -1692,36 +1692,39 @@ public class YamlTestDataParserTest {
     }
 
     // ========================================================================
-    // #16: yamlInterpreters（DateTimeInterpreter・CompositeInterpreter の 2 つだけ）
+    // #16: テストデータのインタープリタ（dateTimeInterpreter・compositeInterpreter の 2 つだけ）
     // ========================================================================
 
     /**
-     * [#16] yamlInterpreters: DateTimeInterpreter・CompositeInterpreter の 2 つだけが
-     * 指定されていること。
+     * [#16] unit-test.xml の testDataParser が、解説書の設定どおりに組み立てられていること。
      *
      * <p>
+     * 解説書は、デフォルト設定 {@code nablarch/test/test-data.xml} のインタープリタのうち、
+     * {@code dateTimeInterpreter}・{@code compositeInterpreter} の 2 つだけをこの順に指定するとしている。
      * null・空文字・ダブルクォート・改行文字は YAML のパーサが構文として解釈するため、Excel 形式で必要な
-     * NullInterpreter・QuotationTrimmer・LineSeparatorInterpreter は指定しない。とりわけ
-     * NullInterpreter を指定すると、文字列として記述した "null" も Java の null になり、両者を
+     * nullInterpreter・quotationTrimmer・lineSeparatorInterpreter は指定しない。とりわけ
+     * nullInterpreter を指定すると、文字列として記述した "null" も Java の null になり、両者を
      * 区別できなくなる。<br>
-     * Given: unit-test.xmlが定義する yamlInterpreters<br>
-     * When:  リポジトリから yamlInterpreters を取得する<br>
-     * Then:  DateTimeInterpreter・CompositeInterpreter の 2 件だけであること
+     * Given: unit-test.xml で初期化したシステムリポジトリ<br>
+     * When:  testDataParser を取得する<br>
+     * Then:  YamlTestDataParser で、インタープリタがデフォルト設定の 2 つだけであること
      * </p>
      */
     @Test
-    public void yamlInterpretersAreOnlyDocumentedTwo() {
+    public void testDataParserIsConfiguredAsDocumented() throws Exception {
         // Given / When
-        List<nablarch.test.core.util.interpreter.TestDataInterpreter> yamlInterpreters =
-                repositoryResource.getComponent("yamlInterpreters");
+        Object testDataParser = repositoryResource.getComponent("testDataParser");
 
         // Then
-        assertNotNull("yamlInterpreters コンポーネントが定義されていること", yamlInterpreters);
-        assertThat("yamlInterpreters は 2 件だけであること", yamlInterpreters.size(), is(2));
-        assertThat("1 件目は DateTimeInterpreter であること", yamlInterpreters.get(0),
-                is(instanceOf(nablarch.test.core.util.interpreter.DateTimeInterpreter.class)));
-        assertThat("2 件目は CompositeInterpreter であること", yamlInterpreters.get(1),
-                is(instanceOf(nablarch.test.core.util.interpreter.CompositeInterpreter.class)));
+        assertThat(testDataParser, is(instanceOf(YamlTestDataParser.class)));
+        Field field = YamlTestDataParser.class.getDeclaredField("interpreters");
+        field.setAccessible(true);
+        List<?> interpreters = (List<?>) field.get(testDataParser);
+        assertThat("インタープリタは 2 件だけであること", interpreters.size(), is(2));
+        assertThat("1 件目は dateTimeInterpreter であること", interpreters.get(0),
+                is(sameInstance(repositoryResource.getComponent("dateTimeInterpreter"))));
+        assertThat("2 件目は compositeInterpreter であること", interpreters.get(1),
+                is(sameInstance(repositoryResource.getComponent("compositeInterpreter"))));
     }
 
     // ========================================================================
@@ -1756,14 +1759,14 @@ public class YamlTestDataParserTest {
     }
 
     /**
-     * [#16] yamlInterpreters: null の記法が YAML のパーサの解釈どおりに扱われること。
+     * [#16] YAML 形式用のインタープリタ: null の記法が YAML のパーサの解釈どおりに扱われること。
      *
      * <p>
      * NullInterpreter を指定しないため、クォート付きの "null" は文字列のまま残り、クォートなしの
      * null（および値を省略した COL:）だけが Java null になる。両者が区別できることを固定する。<br>
      * Given: list_maps に BARE_NULL: null / OMITTED_NULL:（値省略）/ QUOTED_NULL: "null" /
      *        UPPER_QUOTED_NULL: "NULL" を持つ行<br>
-     * When:  yamlInterpreters で初期化した YamlTestDataParser で getListMap を呼ぶ<br>
+     * When:  YAML 形式用のインタープリタで初期化した YamlTestDataParser で getListMap を呼ぶ<br>
      * Then:  クォートなしの 2 つは Java null、クォート付きの 2 つは文字列のまま取得されること
      * </p>
      */
@@ -1784,18 +1787,18 @@ public class YamlTestDataParserTest {
     }
 
     /**
-     * [#16] yamlInterpreters: QuotationTrimmer を含まないインタープリタリストで
+     * [#16] YAML 形式用のインタープリタ: QuotationTrimmer を含まないインタープリタリストで
      * YAML のダブルクォート値が正しく処理されること。
      *
      * <p>
      * YAML パーサはダブルクォートを構文として処理済みで文字列値を返すため、
-     * QuotationTrimmer は不要かつ二重処理となる。yamlInterpreters はこれを含まず、
+     * QuotationTrimmer は不要かつ二重処理となる。YAML 形式用のインタープリタはこれを含まず、
      * YAML パーサが返す値をそのまま使用する。
      * </p>
      *
      * <p>
      * Given: YAML でダブルクォート記法 "hello"/"world"/"" を含む list_maps<br>
-     * When:  yamlInterpreters（DateTimeInterpreter/CompositeInterpreter→
+     * When:  YAML 形式用のインタープリタ（DateTimeInterpreter/CompositeInterpreter→
      *         BasicJapaneseCharacterInterpreter）で
      *         初期化した YamlTestDataParser で getListMap を呼ぶ<br>
      * Then:  クォートなしの値 hello/world/"" が取得されること（二重処理なし）
@@ -1803,16 +1806,15 @@ public class YamlTestDataParserTest {
      */
     @Test
     public void yamlInterpretersDoNotDoubleProcessQuotes() {
-        // Given: yamlInterpreters（QuotationTrimmer なし）で SUT を再構築
+        // Given: YAML 形式用のインタープリタ（QuotationTrimmer なし）で SUT を再構築
         List<nablarch.test.core.util.interpreter.TestDataInterpreter> yamlInterpreters =
-                repositoryResource.getComponent("yamlInterpreters");
+                DocumentedYamlInterpreters.forTestData();
 
-        // yamlInterpreters コンポーネントが unit-test.xmlで定義されていること
-        assertNotNull("yamlInterpreters コンポーネントが定義されていること", yamlInterpreters);
-        assertFalse("yamlInterpreters が空リストでないこと（ガード）", yamlInterpreters.isEmpty());
+        assertNotNull("YAML 形式用のインタープリタが取得できること", yamlInterpreters);
+        assertFalse("YAML 形式用のインタープリタが空リストでないこと（ガード）", yamlInterpreters.isEmpty());
         // QuotationTrimmer が含まれていないこと
         for (nablarch.test.core.util.interpreter.TestDataInterpreter interp : yamlInterpreters) {
-            assertFalse("yamlInterpreters に QuotationTrimmer が含まれていないこと",
+            assertFalse("YAML 形式用のインタープリタに QuotationTrimmer が含まれていないこと",
                     interp instanceof nablarch.test.core.util.interpreter.QuotationTrimmer);
         }
 

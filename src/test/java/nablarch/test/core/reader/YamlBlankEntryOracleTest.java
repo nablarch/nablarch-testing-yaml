@@ -49,7 +49,7 @@ import static org.junit.Assert.assertThat;
  * {@link BasicTestDataParser}（{@link PoiXlsReader} と、{@code NullInterpreter}・
  * {@code QuotationTrimmer} を含む {@code interpreters}）で読む。YAML 側の入力は
  * {@code YamlBlankEntryOracleTest/blankEntry.yaml} に手書きし、{@link YamlTestDataParser}
- * （{@code yamlInterpreters}）で読む。インタープリタが異なるのは、YAML ではクォート無しの
+ * （YAML 形式用のインタープリタ）で読む。インタープリタが異なるのは、YAML ではクォート無しの
  * {@code null} と {@code ""} を YAML パーサ自身が Java の {@code null}・空文字にするためである。
  * </p>
  * <p>
@@ -134,7 +134,7 @@ public class YamlBlankEntryOracleTest {
         sut.setDbInfo(dbInfo);
         sut.setDefaultValues(new BasicDefaultValues());
         sut.setInterpreters(
-                repositoryResource.<List<TestDataInterpreter>>getComponent("yamlInterpreters"));
+                DocumentedYamlInterpreters.forTestData());
     }
 
     @After

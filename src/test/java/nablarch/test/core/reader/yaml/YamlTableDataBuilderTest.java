@@ -4,6 +4,7 @@ import nablarch.test.core.db.BasicDefaultValues;
 import nablarch.test.core.db.DbInfo;
 import nablarch.test.core.db.TableData;
 import nablarch.test.core.db.TestTable;
+import nablarch.test.core.reader.DocumentedYamlInterpreters;
 import nablarch.test.core.util.interpreter.DateTimeInterpreter;
 import nablarch.test.core.util.interpreter.InterpretationContext;
 import nablarch.test.core.util.interpreter.TestDataInterpreter;
@@ -70,7 +71,7 @@ public class YamlTableDataBuilderTest {
     @Before
     public void before() {
         dbInfo = repositoryResource.getComponent("dbInfo");
-        List<TestDataInterpreter> interpreters = repositoryResource.getComponent("yamlInterpreters");
+        List<TestDataInterpreter> interpreters = DocumentedYamlInterpreters.forTestData();
         builder = new YamlTableDataBuilder(dbInfo, new BasicDefaultValues(), InterpreterResolver.withBinaryFile(interpreters));
     }
 
@@ -97,7 +98,7 @@ public class YamlTableDataBuilderTest {
      *
      * <p>
      * 値加工（{@code interpret}）の後に全ての値が空文字になる行を作るために使う。
-     * yamlInterpreters には値を空にするインタープリタが存在しないため、
+     * YAML 形式用のインタープリタには値を空にするインタープリタが存在しないため、
      * テスト内で専用のインタープリタを組み立てる。
      * </p>
      *
@@ -534,7 +535,7 @@ public class YamlTableDataBuilderTest {
      * クォートなしの null と区別できること。
      *
      * <p>
-     * yamlInterpreters は NullInterpreter を含まないため、null を解釈するのは YAML のパーサだけになる。
+     * YAML 形式用のインタープリタは NullInterpreter を含まないため、null を解釈するのは YAML のパーサだけになる。
      * クォートなしの null だけが Java null になり、クォートあり "null" は文字列として残る<br>
      * Given: list_maps に QUOTED_NULL: "null"（クォートあり）と BARE_NULL: null（クォートなし）<br>
      * When:  buildListMapRows(yaml, "interpreterTest", path) を呼ぶ<br>
@@ -586,11 +587,10 @@ public class YamlTableDataBuilderTest {
      * 何を担保するか: YAML のダブルクォート文字列のエスケープ {@code "\r"} が、パーサによって
      * CR（0x0D）1 文字へ展開されたまま値として取り出されること。<br>
      * <b>「CR にするのは YAML のパーサ<i>だけ</i>である」という主張はこのテストでは担保していない。</b>
-     * インタープリタ側で CR への変換を足しても（{@code unit-test.xml} の {@code yamlInterpreters} 先頭へ
-     * {@code LineSeparatorInterpreter} を追加しても）このテストは通る。実測で確認済み。
-     * 「だけ」を担保しているのは {@code nablarch.test.core.reader.YamlTestDataParserTest#yamlInterpretersAreOnlyDocumentedTwo}
-     * （{@code yamlInterpreters} が {@code DateTimeInterpreter} と {@code CompositeInterpreter} の 2 件だけで
-     * あることを固定する）である<br>
+     * インタープリタに CR への変換（{@code LineSeparatorInterpreter}）を足しても、このテストは通る。
+     * YAML 形式で指定するインタープリタが {@code dateTimeInterpreter} と {@code compositeInterpreter} の 2 つだけであることは、
+     * {@code nablarch.test.core.reader.YamlTestDataParserTest#testDataParserIsConfiguredAsDocumented} が
+     * unit-test.xml の設定について確かめる<br>
      * Given: list_maps に YAML_CR_COL: "\r"（YAML のエスケープ）<br>
      * When:  buildListMapRows(yaml, "interpreterTest", path) を呼ぶ<br>
      * Then:  YAML_CR_COL が CR 文字 1 文字であること
@@ -838,8 +838,8 @@ public class YamlTableDataBuilderTest {
         List<Map<String, String>> result = buildListMapRows(yaml, "dateTimeTest", DIR);
 
         // Then
-        // 期待値 "2010-09-14 12:34:56.0" は unit-test.xml の dateProvider（BasicDateTimeProvider）に
-        // 固定値 "2010-09-14 12:34:56" が設定されているため。
+        // 期待値 "2010-09-14 12:34:56.0" は unit-test.xml の systemTimeProvider（FixedSystemTimeProvider）に
+        // 固定値 "20100914123456" が設定されているため。
         assertThat(result.size(), is(1));
         assertThat("${systemTime} 完全一致はシステム時刻に変換されること",
                 result.get(0).get("EXACT_COL"), is("2010-09-14 12:34:56.0"));
@@ -1073,9 +1073,9 @@ public class YamlTableDataBuilderTest {
     @Test
     public void buildListMapRows_updateTimeAndSetUpTimeConverted() {
         // Given
-        // @Before の sut は setSetUpDateTime 未設定のため、ここで専用インスタンスを生成する
+        // 設定する setUpDateTime をこのテストで決めるため、ここで専用インスタンスを生成する
         DateTimeInterpreter dateTimeInterpreter = new DateTimeInterpreter();
-        dateTimeInterpreter.setSystemTimeProvider(repositoryResource.getComponent("dateProvider"));
+        dateTimeInterpreter.setSystemTimeProvider(repositoryResource.getComponent("systemTimeProvider"));
         dateTimeInterpreter.setSetUpDateTime("2010-09-14 12:34:56.0");
         List<TestDataInterpreter> interpreters = Collections.<TestDataInterpreter>singletonList(
                 dateTimeInterpreter);
@@ -1182,18 +1182,24 @@ public class YamlTableDataBuilderTest {
      *
      * <p>
      * setSetUpDateTime を呼ばずに "${setUpTime}" を使った場合、変換されずにそのまま残ること<br>
-     * Given: @Before の sut（setSetUpDateTime 未設定）で list_maps に SET_UP_TIME_COL="${setUpTime}"<br>
+     * Given: setSetUpDateTime 未設定の DateTimeInterpreter で、list_maps に SET_UP_TIME_COL="${setUpTime}"<br>
      * When:  buildListMapRows(yaml, "quotationTest", path) を呼ぶ<br>
      * Then:  SET_UP_TIME_COL の値が "${setUpTime}" のまま変換されないこと
      * </p>
      */
     @Test
     public void buildListMapRows_setUpTimeNotConvertedWithoutSetSetUpDateTime() {
-        // Given: @Before の sut は setSetUpDateTime 未設定
+        // Given
+        // デフォルト設定の dateTimeInterpreter は setUpDateTime を設定しているため、ここで専用インスタンスを生成する
+        DateTimeInterpreter dateTimeInterpreter = new DateTimeInterpreter();
+        dateTimeInterpreter.setSystemTimeProvider(repositoryResource.getComponent("systemTimeProvider"));
+        List<TestDataInterpreter> interpreters = Collections.<TestDataInterpreter>singletonList(
+                dateTimeInterpreter);
+        YamlTableDataBuilder builderWithoutSetUp = new YamlTableDataBuilder(dbInfo, new BasicDefaultValues(), InterpreterResolver.withBinaryFile(interpreters));
         Map<String, Object> yaml = YamlLoader.load(DIR, "YamlTableDataBuilderTest/nativeTypes");
 
         // When
-        List<Map<String, String>> result = buildListMapRows(yaml, "quotationTest", DIR);
+        List<Map<String, String>> result = builderWithoutSetUp.buildListMapRows(yaml, "quotationTest", DIR);
 
         // Then
         assertThat(result.size(), is(1));

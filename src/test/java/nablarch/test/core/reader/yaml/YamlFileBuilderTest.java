@@ -9,6 +9,7 @@ import nablarch.test.core.file.DataFileFragment;
 import nablarch.test.core.file.FixedLengthFile;
 import nablarch.test.core.file.MockMessages;
 import nablarch.test.core.file.VariableLengthFile;
+import nablarch.test.core.reader.DocumentedYamlInterpreters;
 import nablarch.test.core.util.interpreter.TestDataInterpreter;
 import nablarch.test.support.SystemRepositoryResource;
 import nablarch.test.support.db.helper.DatabaseTestRunner;
@@ -63,7 +64,7 @@ public class YamlFileBuilderTest {
     @Before
     public void before() {
         // YAML 形式のインタープリタリスト（DateTimeInterpreter・CompositeInterpreter の 2 つだけ）を使う。
-        List<TestDataInterpreter> interpreters = repositoryResource.getComponent("yamlInterpreters");
+        List<TestDataInterpreter> interpreters = DocumentedYamlInterpreters.forTestData();
         builder = new YamlFileBuilder(InterpreterResolver.withBinaryFile(interpreters));
     }
 

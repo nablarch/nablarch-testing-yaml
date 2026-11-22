@@ -2,6 +2,7 @@ package nablarch.test.core.db;
 
 import nablarch.core.db.connection.TransactionManagerConnection;
 import nablarch.test.Assertion;
+import nablarch.test.core.reader.DocumentedYamlInterpreters;
 import nablarch.test.core.reader.YamlTestDataParser;
 import nablarch.test.core.util.interpreter.TestDataInterpreter;
 import nablarch.test.support.SystemRepositoryResource;
@@ -62,7 +63,7 @@ public class YamlColumnOmissionTest {
     @Before
     public void before() {
         DbInfo dbInfo = repositoryResource.getComponent("dbInfo");
-        List<TestDataInterpreter> interpreters = repositoryResource.getComponent("yamlInterpreters");
+        List<TestDataInterpreter> interpreters = DocumentedYamlInterpreters.forTestData();
         sut = new YamlTestDataParser();
         sut.setDbInfo(dbInfo);
         sut.setDefaultValues(new BasicDefaultValues());
@@ -321,7 +322,7 @@ public class YamlColumnOmissionTest {
     }
 
     /**
-     * クォート付き {@code "null"} は Java null にならないため (2) の例外に当たらない: yamlInterpreters は
+     * クォート付き {@code "null"} は Java null にならないため (2) の例外に当たらない: YAML 形式用のインタープリタは
      * NullInterpreter を含まないため、クォート付き {@code "null"} は文字列のまま Boolean 型カラムへ
      * 渡され、NullPointerException にならずに INSERT できる。クォートなし小文字 {@code null} を明示した
      * 場合（{@code setupThrowsNpeWhenBooleanColumnIsExplicitNull}）との違いを固定する。
