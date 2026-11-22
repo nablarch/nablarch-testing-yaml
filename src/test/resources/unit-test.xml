@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
 テスト用のコンポーネント設定ファイル。
-解説書（テスティングフレームワークの導入、テストデータの設定、システム日時と採番の固定の各ページ）の
-設定に従って組み立てる。
+解説書（テスティングフレームワークの導入、テストデータの設定、システム日時と採番の固定、
+リクエスト単体テストの設定（HTTPメッセージング）の各ページ）の設定に従って組み立てる。
 -->
 <component-configuration xmlns="http://tis.co.jp/nablarch/component-configuration"
                          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -68,8 +68,20 @@
     <entry key="record-separator" value="CRLF"/>
   </map>
 
+  <!-- フォーマット定義ファイルのベースディレクトリ -->
   <component name="filePathSetting"
-             class="nablarch.core.util.FilePathSetting" autowireType="None"/>
+             class="nablarch.core.util.FilePathSetting" autowireType="None">
+    <property name="basePathSettings">
+      <map>
+        <entry key="format" value="classpath:nablarch/test/core/messaging/format"/>
+      </map>
+    </property>
+    <property name="fileExtensions">
+      <map>
+        <entry key="format" value="fmt"/>
+      </map>
+    </property>
+  </component>
 
   <!-- テスト用の環境設定ファイル -->
   <config-file file="unit-test.config"/>
