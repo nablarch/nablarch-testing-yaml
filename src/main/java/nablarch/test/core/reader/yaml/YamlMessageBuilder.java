@@ -296,11 +296,8 @@ public final class YamlMessageBuilder {
      * </p>
      *
      * <p>
-     * キーを検査するのは本メソッドだけである（データ行のカラム名・ディレクティブのキーは検査しない）。
-     * この非対称の理由は {@code YamlSection#rejectLiteralCr} の javadoc に記す。要点は、
-     * {@code fw_header:} のキーだけがスキーマでも許可キー集合でも止められない位置にあることである
-     * （スキーマ {@code $defs.fw_header} は任意キーを許し、許可キー集合は {@code reader.fwHeaderfields} で
-     * 差し替えられる）。
+     * キーまで確かめるのは、{@code fw_header:} のキーだけは、スキーマ（任意のキーを許す）でも
+     * 許可するキーの名前（{@code reader.fwHeaderfields} で変えられる）でも止められないためである。
      * </p>
      *
      * @param fwHeaderObj 生の fw_header 値（マップ／その他／null）
