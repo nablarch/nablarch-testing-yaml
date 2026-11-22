@@ -50,7 +50,7 @@ import static org.junit.Assert.*;
 public class YamlTestDataParserTest {
 
     @ClassRule
-    public static SystemRepositoryResource repositoryResource = new SystemRepositoryResource("unit-test-yaml.xml");
+    public static SystemRepositoryResource repositoryResource = new SystemRepositoryResource("unit-test.xml");
 
     private static final String RESOURCE_ROOT = "src/test/java/";
 
@@ -1668,7 +1668,7 @@ public class YamlTestDataParserTest {
      * NullInterpreter・QuotationTrimmer・LineSeparatorInterpreter は指定しない。とりわけ
      * NullInterpreter を指定すると、文字列として記述した "null" も Java の null になり、両者を
      * 区別できなくなる。<br>
-     * Given: unit-test-yaml.xml（経由 unit-test.xml）が定義する yamlInterpreters<br>
+     * Given: unit-test.xmlが定義する yamlInterpreters<br>
      * When:  リポジトリから yamlInterpreters を取得する<br>
      * Then:  DateTimeInterpreter・CompositeInterpreter の 2 件だけであること
      * </p>
@@ -1700,7 +1700,7 @@ public class YamlTestDataParserTest {
      * リクエスト ID と同じ名前の<b>ディレクトリ</b>配下の {@code message.yaml} が読み込み単位になる。
      * このため {@code fileExtensions} に {@code sendSyncTestData} の拡張子を設定してはならない。
      * 設定するとテストデータが見つからず、テストの実行時に例外が発生する。<br>
-     * Given: unit-test-yaml.xml（経由 unit-test.xml）が定義する filePathSetting<br>
+     * Given: unit-test.xmlが定義する filePathSetting<br>
      * When:  リポジトリから filePathSetting を取得し fileExtensions を見る<br>
      * Then:  sendSyncTestData キーが存在しないこと
      * </p>
@@ -1771,7 +1771,7 @@ public class YamlTestDataParserTest {
         List<nablarch.test.core.util.interpreter.TestDataInterpreter> yamlInterpreters =
                 repositoryResource.getComponent("yamlInterpreters");
 
-        // yamlInterpreters コンポーネントが unit-test-yaml.xml（経由 unit-test.xml）で定義されていること
+        // yamlInterpreters コンポーネントが unit-test.xmlで定義されていること
         assertNotNull("yamlInterpreters コンポーネントが定義されていること", yamlInterpreters);
         assertFalse("yamlInterpreters が空リストでないこと（ガード）", yamlInterpreters.isEmpty());
         // QuotationTrimmer が含まれていないこと

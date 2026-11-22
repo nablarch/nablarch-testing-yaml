@@ -48,7 +48,7 @@ import static org.junit.Assert.fail;
 public class YamlMessageBuilderTest {
 
     @ClassRule
-    public static SystemRepositoryResource repositoryResource = new SystemRepositoryResource("unit-test-yaml.xml");
+    public static SystemRepositoryResource repositoryResource = new SystemRepositoryResource("unit-test.xml");
 
     private static final String RESOURCE_ROOT = "src/test/java/";
     private static final String DIR = RESOURCE_ROOT + "nablarch/test/core/reader/yaml/";
@@ -2113,7 +2113,7 @@ public class YamlMessageBuilderTest {
      * <p>
      * null・空文字・ダブルクォート・改行文字は YAML のパーサが構文として解釈するため、Excel 形式で
      * 必要な NullInterpreter・QuotationTrimmer は指定しない。<br>
-     * Given: unit-test-yaml.xml（経由 unit-test.xml）が定義する yamlMessagingInterpreters<br>
+     * Given: unit-test.xmlが定義する yamlMessagingInterpreters<br>
      * When:  リポジトリから yamlMessagingInterpreters を取得する<br>
      * Then:  CompositeInterpreter の 1 件だけであること
      * </p>

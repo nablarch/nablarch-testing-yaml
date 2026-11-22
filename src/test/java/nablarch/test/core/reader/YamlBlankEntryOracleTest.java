@@ -85,7 +85,7 @@ import static org.junit.Assert.assertThat;
 public class YamlBlankEntryOracleTest {
 
     @ClassRule
-    public static SystemRepositoryResource repositoryResource = new SystemRepositoryResource("unit-test-yaml.xml");
+    public static SystemRepositoryResource repositoryResource = new SystemRepositoryResource("unit-test.xml");
 
     /** YAML 側テストデータのベースディレクトリ。 */
     private static final String YAML_DIR = "src/test/java/nablarch/test/core/reader/";

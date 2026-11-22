@@ -43,7 +43,7 @@ public class YamlDateNotationTest {
 
     @ClassRule
     public static SystemRepositoryResource repositoryResource =
-            new SystemRepositoryResource("unit-test-yaml.xml");
+            new SystemRepositoryResource("unit-test.xml");
 
     private static final String DIR = "src/test/java/nablarch/test/core/db/";
     private static final String RES = "YamlDateNotationTest/date";

@@ -45,7 +45,7 @@ import static org.junit.Assert.fail;
 public class YamlTableDataBuilderTest {
 
     @ClassRule
-    public static SystemRepositoryResource repositoryResource = new SystemRepositoryResource("unit-test-yaml.xml");
+    public static SystemRepositoryResource repositoryResource = new SystemRepositoryResource("unit-test.xml");
 
     private static final String RESOURCE_ROOT = "src/test/java/";
     private static final String DIR = RESOURCE_ROOT + "nablarch/test/core/reader/yaml/";
@@ -838,7 +838,7 @@ public class YamlTableDataBuilderTest {
         List<Map<String, String>> result = buildListMapRows(yaml, "dateTimeTest", DIR);
 
         // Then
-        // 期待値 "2010-09-14 12:34:56.0" は unit-test-yaml.xml の dateProvider（BasicDateTimeProvider）に
+        // 期待値 "2010-09-14 12:34:56.0" は unit-test.xml の dateProvider（BasicDateTimeProvider）に
         // 固定値 "2010-09-14 12:34:56" が設定されているため。
         assertThat(result.size(), is(1));
         assertThat("${systemTime} 完全一致はシステム時刻に変換されること",
