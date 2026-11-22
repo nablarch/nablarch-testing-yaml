@@ -10,8 +10,6 @@
 
   <!-- 本番用のコンポーネント設定ファイルの代わり（データベース接続。nablarch-test-support が提供する） -->
   <import file="db-default.xml"/>
-  <!-- テスト用コンバータ設定ファイル -->
-  <import file="convertorSetting.xml"/>
 
   <!-- テスティングフレームワークのデフォルト設定 -->
   <import file="nablarch/test/test-data.xml"/>

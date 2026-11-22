@@ -1,6 +1,7 @@
 package nablarch.test.core.reader;
 
 import nablarch.core.dataformat.DataRecord;
+import nablarch.core.dataformat.convertor.FixedLengthConvertorSetting;
 import nablarch.test.core.db.BasicDefaultValues;
 import nablarch.test.core.file.DataFile;
 import nablarch.test.core.messaging.MessagePool;
@@ -72,6 +73,9 @@ public class YamlTrailingNullOracleTest {
      * ディレクトリ名とリソース名をキーに持つため、他のテストと衝突しない名前にする。
      */
     private static final String ORACLE_BOOK = "YamlTrailingNullOracleTest";
+
+    /** 固定長のコンバータ設定のシステムリポジトリ上の登録名。 */
+    private static final String FIXED_LENGTH_CONVERTOR_SETTING = "fixedLengthConvertorSetting";
 
     /** 本体（Excel 経路）の oracle。1 度だけ組み立てて全テストで共有する。 */
     private static BodyExcelOracle oracle;
@@ -315,15 +319,17 @@ public class YamlTrailingNullOracleTest {
      */
     @Test
     public void getMessage_trailingNullsBecomeEmptyStrings() {
-        // Given / When
-        List<DataRecord> expected = expectedMessagesOf(
-                oracle.parser().getMessage(oracle.dir(), oracle.resource("M1"), "M1"));
-        List<DataRecord> actual = expectedMessagesOf(
-                sut.getMessage(YAML_DIR, YAML_RESOURCE, "M1"));
+        keepingEmptyStringOfFixedLength(() -> {
+            // Given / When
+            List<DataRecord> expected = expectedMessagesOf(
+                    oracle.parser().getMessage(oracle.dir(), oracle.resource("M1"), "M1"));
+            List<DataRecord> actual = expectedMessagesOf(
+                    sut.getMessage(YAML_DIR, YAML_RESOURCE, "M1"));
 
-        // Then
-        assertRecordValues("M1 本体（Excel）", expected, "x", "", "");
-        assertSameAsOracle("M1", expected, actual);
+            // Then
+            assertRecordValues("M1 本体（Excel）", expected, "x", "", "");
+            assertSameAsOracle("M1", expected, actual);
+        });
     }
 
     /**
@@ -342,20 +348,46 @@ public class YamlTrailingNullOracleTest {
      */
     @Test
     public void getSendSyncMessage_trailingNullsBecomeEmptyStrings() {
-        // Given / When
-        List<DataRecord> expected = expectedMessagesOf(oracle.parser().getSendSyncMessage(
-                oracle.dir(), oracle.resource("S2"), "[S2]", DataType.RESPONSE_BODY_MESSAGES).get(0));
-        List<DataRecord> actual = expectedMessagesOf(sut.getSendSyncMessage(
-                YAML_DIR, YAML_RESOURCE, "[S2]", DataType.RESPONSE_BODY_MESSAGES).get(0));
+        keepingEmptyStringOfFixedLength(() -> {
+            // Given / When
+            List<DataRecord> expected = expectedMessagesOf(oracle.parser().getSendSyncMessage(
+                    oracle.dir(), oracle.resource("S2"), "[S2]", DataType.RESPONSE_BODY_MESSAGES).get(0));
+            List<DataRecord> actual = expectedMessagesOf(sut.getSendSyncMessage(
+                    YAML_DIR, YAML_RESOURCE, "[S2]", DataType.RESPONSE_BODY_MESSAGES).get(0));
 
-        // Then
-        assertRecordValues("S2 本体（Excel）", expected, "x", "", "");
-        assertSameAsOracle("S2", expected, actual);
+            // Then
+            assertRecordValues("S2 本体（Excel）", expected, "x", "", "");
+            assertSameAsOracle("S2", expected, actual);
+        });
     }
 
     // ========================================================================
     // ヘルパー
     // ========================================================================
+
+    /**
+     * 固定長の空文字列を {@code null} に変換しない設定で、指定した処理を実行する。
+     *
+     * <p>
+     * 固定長の {@code DataRecord} への変換は、既定では空文字列を {@code null} に変換する
+     * （{@code FixedLengthConvertorSetting#isConvertEmptyToNull}）。この変換が掛かると {@code ""} と
+     * {@code null} を区別できず、末尾の {@code null} が {@code ""} になったかを観測できない。
+     * そのため、電文のケースを実行する間だけ、変換しない設定をシステムリポジトリに登録する。
+     * {@code unit-test.xml} には登録しない（解説書の設定にない設定を、他のテストに効かせないため）。
+     * </p>
+     *
+     * @param testCase 実行する処理
+     */
+    private static void keepingEmptyStringOfFixedLength(Runnable testCase) {
+        FixedLengthConvertorSetting setting = new FixedLengthConvertorSetting();
+        setting.setConvertEmptyToNull(false);
+        repositoryResource.addComponent(FIXED_LENGTH_CONVERTOR_SETTING, setting);
+        try {
+            testCase.run();
+        } finally {
+            repositoryResource.addComponent(FIXED_LENGTH_CONVERTOR_SETTING, null);
+        }
+    }
 
     /**
      * ファイルデータ 1 ケースについて、本体（Excel）の結果を正解として YAML の結果と突き合わせる。
