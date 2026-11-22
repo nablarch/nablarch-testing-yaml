@@ -566,6 +566,55 @@ public class YamlLoaderTest {
     }
 
     /**
+     * [YamlLoader] load: group_id に {@code =} を含む値は、どのセクションでもスキーマ違反になること。
+     *
+     * <p>
+     * 何を担保するか: Excel 形式では、データタイプの行の最初の {@code =} より後ろを値（テーブル名・パスなど）として
+     * 読むため、グループ ID に {@code =} を含めると値を正しく読めない。YAML 形式でも {@code =} を含む値を禁止する。
+     * スキーマの group_id の定義 4 か所（テーブル・ファイル・要求電文の期待値・応答電文）のすべてで禁止されていること。<br>
+     * Given: setup_tables・setup_files・expected_request_header_messages・response_body_messages の
+     *        group_id がいずれも {@code "a=b"} の YAML ファイル<br>
+     * When:  load を呼ぶ<br>
+     * Then:  YamlSchemaValidationException がスローされ、4 か所すべてが pattern の違反として報告されること
+     * </p>
+     */
+    @Test
+    public void load_groupIdWithEqualsIsSchemaViolation() {
+        try {
+            YamlLoader.load(DIR, "YamlLoaderTest/schemaViolation_groupIdWithEquals");
+            fail("YamlSchemaValidationException が期待される");
+        } catch (YamlSchemaValidationException e) {
+            List<ValidationMessage> errors = e.getErrors();
+            assertThat("違反が 4 件報告されること: " + errors, errors.size(), is(4));
+            for (ValidationMessage error : errors) {
+                assertThat("= を含む group_id が pattern の違反として報告されること: " + error,
+                        error.getType(), is("pattern"));
+            }
+            for (String section : new String[] {"setup_tables", "setup_files",
+                    "expected_request_header_messages", "response_body_messages"}) {
+                assertThat(section + " の group_id が違反として報告されること", e.getMessage(),
+                        containsString(section + "[0].group_id"));
+            }
+        }
+    }
+
+    /**
+     * [YamlLoader] load: group_id には {@code =} 以外の文字（{@code [}・{@code ]}・空白・全角文字）を書けること。
+     *
+     * <p>
+     * 何を担保するか: {@code =} の禁止が、Excel 形式で読める文字まで禁止していないこと。<br>
+     * Given: group_id が {@code "[a] b　グループ"}（全角の空白を含む）の YAML ファイル<br>
+     * When:  load を呼ぶ<br>
+     * Then:  例外にならずに読めること
+     * </p>
+     */
+    @Test
+    public void load_groupIdWithBracketsSpacesAndFullWidthIsAllowed() {
+        Map<String, Object> loaded = YamlLoader.load(DIR, "YamlLoaderTest/groupIdWithBracketsSpacesAndFullWidth");
+        assertThat(loaded, notNullValue());
+    }
+
+    /**
      * [YamlLoader] load: setup_tables に前方一致するトップレベルキーはスキーマ違反になること。
      *
      * <p>

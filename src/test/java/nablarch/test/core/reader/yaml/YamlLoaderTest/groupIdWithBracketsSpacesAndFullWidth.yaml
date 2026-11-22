@@ -1,0 +1,6 @@
+# group_id には、= 以外の文字（`[` `]`、空白、全角文字）を書ける。Excel 形式でも読める文字である。
+setup_tables:
+  - group_id: "[a] b　グループ"
+    table: TEST_TABLE
+    rows:
+      - PK_COL1: "00001"

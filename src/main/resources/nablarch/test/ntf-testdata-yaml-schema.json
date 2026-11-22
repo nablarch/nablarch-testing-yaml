@@ -97,7 +97,8 @@
         "group_id": {
           "type": "string",
           "minLength": 1,
-          "description": "データブロックの収集単位。testShots の setUpTable / expectedTable 等のカラムで指定した値と一致するブロックが全件収集される。省略時はグループIDなし（デフォルトグループ）扱いで、testShots のカラムを省略したテストケースから参照される。バッチ処理テストでは `\"default\"` を指定するとグループIDなし扱いと同等に動作する（ウェブ・メッセージングテストでは `\"default\"` は通常の group_id として扱われる）。空文字 \"\" は誤マッチを引き起こすため minLength: 1 で禁止"
+          "pattern": "^[^=]*$",
+          "description": "データブロックの収集単位。testShots の setUpTable / expectedTable 等のカラムで指定した値と一致するブロックが全件収集される。省略時はグループIDなし（デフォルトグループ）扱いで、testShots のカラムを省略したテストケースから参照される。バッチ処理テストでは `\"default\"` を指定するとグループIDなし扱いと同等に動作する（ウェブ・メッセージングテストでは `\"default\"` は通常の group_id として扱われる）。空文字 \"\" は誤マッチを引き起こすため minLength: 1 で禁止。`=` を含む値は pattern で禁止（Excel 形式ではデータタイプの行の最初の `=` より後ろをテーブル名やパスなどの値として読むため、グループIDに `=` を含めると値を正しく読めない）"
         },
         "table": {
           "type": "string",
@@ -159,7 +160,8 @@
         "group_id": {
           "type": "string",
           "minLength": 1,
-          "description": "データブロックの収集単位。testShots の setUpFile / expectedFile 等のカラムで指定した値と一致するブロックが全件収集される。省略時はグループIDなし（デフォルトグループ）扱い。空文字 \"\" は誤マッチを引き起こすため minLength: 1 で禁止"
+          "pattern": "^[^=]*$",
+          "description": "データブロックの収集単位。testShots の setUpFile / expectedFile 等のカラムで指定した値と一致するブロックが全件収集される。省略時はグループIDなし（デフォルトグループ）扱い。空文字 \"\" は誤マッチを引き起こすため minLength: 1 で禁止。`=` を含む値は pattern で禁止（Excel 形式ではデータタイプの行の最初の `=` より後ろをテーブル名やパスなどの値として読むため、グループIDに `=` を含めると値を正しく読めない）"
         },
         "path": {
           "type": "string",
@@ -267,7 +269,8 @@
         "group_id": {
           "type": "string",
           "minLength": 1,
-          "description": "データブロックの収集単位。testShots の expectedMessage カラムで指定した値と一致するブロックが全件収集される。省略時は id 直接指定（先着1件）で動作する。空文字 \"\" は誤マッチを引き起こすため minLength: 1 で禁止"
+          "pattern": "^[^=]*$",
+          "description": "データブロックの収集単位。testShots の expectedMessage カラムで指定した値と一致するブロックが全件収集される。省略時は id 直接指定（先着1件）で動作する。空文字 \"\" は誤マッチを引き起こすため minLength: 1 で禁止。`=` を含む値は pattern で禁止（Excel 形式ではデータタイプの行の最初の `=` より後ろをテーブル名やパスなどの値として読むため、グループIDに `=` を含めると値を正しく読めない）"
         },
         "id": {
           "type": "string",
@@ -299,7 +302,8 @@
         "group_id": {
           "type": "string",
           "minLength": 1,
-          "description": "データブロックの収集単位。RequestTestingSendSyncSupport 経路でフィルタリングに使用される。MockMessagingContext / MockMessagingClient 経路では参照されないため省略可。空文字 \"\" は誤マッチを引き起こすため minLength: 1 で禁止"
+          "pattern": "^[^=]*$",
+          "description": "データブロックの収集単位。RequestTestingSendSyncSupport 経路でフィルタリングに使用される。MockMessagingContext / MockMessagingClient 経路では参照されないため省略可。空文字 \"\" は誤マッチを引き起こすため minLength: 1 で禁止。`=` を含む値は pattern で禁止（Excel 形式ではデータタイプの行の最初の `=` より後ろをテーブル名やパスなどの値として読むため、グループIDに `=` を含めると値を正しく読めない）"
         },
         "id": {
           "type": "string",
