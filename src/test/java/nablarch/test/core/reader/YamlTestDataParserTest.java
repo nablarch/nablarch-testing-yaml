@@ -29,8 +29,11 @@ import org.junit.runner.RunWith;
 
 import java.io.File;
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -1237,6 +1240,35 @@ public class YamlTestDataParserTest {
     public void isDataSectionExistingReturnsFalseForYmlFile() throws Exception {
         temporaryFolder.newFile("master-data.yml");
         assertThat(sut.isDataSectionExisting(temporaryFolder.getRoot().getPath(), "master-data"), is(false));
+    }
+
+    /**
+     * {@link BasicTestDataParser} で宣言されている public のインスタンスメソッドを、すべて上書きしていること。
+     *
+     * <p>
+     * {@code YamlTestDataParser} は、親クラスの Excel 形式用の処理（{@link TestDataReader} を使う処理）を使わない。
+     * 親クラスにメソッドが増えて上書きし忘れると、YAML 形式のテストデータに Excel 形式用の処理が動くが、
+     * コンパイルでは気付けない。親クラスのメソッドの一覧をリフレクションで取り出すので、
+     * 親クラスにメソッドが増えるとこのテストが失敗する。
+     * </p>
+     */
+    @Test
+    public void overridesAllPublicInstanceMethodsOfBasicTestDataParser() {
+        List<String> notOverridden = new ArrayList<String>();
+        for (Method method : BasicTestDataParser.class.getDeclaredMethods()) {
+            int modifiers = method.getModifiers();
+            if (!Modifier.isPublic(modifiers)
+                    || Modifier.isStatic(modifiers)
+                    || method.isSynthetic()) {
+                continue;
+            }
+            try {
+                YamlTestDataParser.class.getDeclaredMethod(method.getName(), method.getParameterTypes());
+            } catch (NoSuchMethodException e) {
+                notOverridden.add(method.toString());
+            }
+        }
+        assertThat("methods not overridden: " + notOverridden, notOverridden.isEmpty(), is(true));
     }
 
     // ========================================================================
