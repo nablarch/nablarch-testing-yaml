@@ -37,6 +37,10 @@ import java.util.Map;
  * {@link TestDataReader#readLine()} は 1 行を {@code List<String>} で返す行ベースの抽象であり、
  * YAML の入れ子構造を表現できないため、行を経由せず器を直接組み立てる。
  * </p>
+ * <p>
+ * 本体の {@link BasicTestDataParser} と同じパッケージに置くのは、グループ ID を整形する
+ * パッケージプライベートのメソッド（{@code formatGroupId}）を、本体と同じ規則で使うためである。
+ * </p>
  *
  * @author kiyotis
  */
