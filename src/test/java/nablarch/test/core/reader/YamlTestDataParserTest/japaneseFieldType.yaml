@@ -1,5 +1,4 @@
-# T1: フィールド型記法を日本語名称に統一
-# dataTypeMapping identity mapping なしで日本語型の固定長/可変長 YAML が読み込めることを検証する
+# 日本語名称のフィールド型で書いた固定長/可変長 YAML が読み込めることを検証する
 # BasicDataTypeMapping.DEFAULT_TABLE の全18エントリを網羅する
 
 setup_files:

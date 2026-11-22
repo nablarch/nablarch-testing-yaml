@@ -1,4 +1,4 @@
-# getMessage / getMessageWithoutCache テスト用
+# YamlMessageBuilder のメッセージ系のテスト用データ
 
 messages:
   - id: req001
@@ -47,7 +47,7 @@ messages:
         rows:
           - ["SEARCHKEY1"]
 
-  # fw_header は通常のマップ（malformed001 の テストは直接 Map 構築に変更済み）
+  # fw_header は通常のマップ
   - id: malformed001
     fw_header:
       requestId: "0000000001"
@@ -73,7 +73,7 @@ messages:
         rows:
           - ["TESTDATA1"]
 
-  # 2-5: 電文の本文データ行に書いた場合（fw_header ではなく records.rows 側）。
+  # 電文の本文データ行に書いた場合（fw_header ではなく records.rows 側）。
   - id: literalCrInMessageBody001
     records:
       - record_type: BODY
@@ -84,7 +84,7 @@ messages:
         rows:
           - ["\\r"]
 
-  # 2-5: 電文のディレクティブの値に書いた場合。
+  # 電文のディレクティブの値に書いた場合。
   - id: literalCrInMessageDirective001
     directives:
       record-separator: "\\r"
@@ -191,7 +191,7 @@ response_body_messages:
         rows:
           - ["NO_ID_DATA"]
 
-  # 2-5: 送信同期セクションのデータ行に書いた場合。
+  # 送信同期セクションのデータ行に書いた場合。
   #      buildSendSyncList（整形済みグループ ID で照合）用のエントリ。
   - group_id: literalCrSendSync
     id: s1
@@ -204,7 +204,7 @@ response_body_messages:
         rows:
           - ["\\r"]
 
-  # 2-5: 同上。buildSendSyncBodies（角括弧なしの生グループ ID で照合）用のエントリ。
+  # 同上。buildSendSyncBodies（角括弧なしの生グループ ID で照合）用のエントリ。
   #      2 メソッドは別々に出所文字列を組み立てるため、エントリを分けて両方を固定する。
   - group_id: literalCrSendSyncBodies
     id: s2
@@ -217,7 +217,7 @@ response_body_messages:
         rows:
           - ["\\r"]
 
-  # 全フィールド length なし（NPE 再現用）
+  # 全フィールド length なし
   - group_id: noLengthGrp
     id: noLengthResp
     directives:

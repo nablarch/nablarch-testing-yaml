@@ -48,8 +48,8 @@ import static org.junit.Assert.assertThat;
  * そのまま観測できるためである。電文（M1・S2）は本体が固定長でしか扱わないため固定長を使う。
  * </p>
  * <p>
- * 是正の前後で結果が変わるのは F1・F4・F6・S2 である。F2・F3・F5・M1 は結果が変わらない対照ケースで、
- * 是正が「末尾の null 以外の扱い」を壊していないことを固定する
+ * 末尾の null を {@code ""} にする規則が結果に現れるのは F1・F4・F6・S2 である。F2・F3・F5・M1 は、
+ * 末尾の null 以外の扱いを確かめる対照ケースである
  * （M1 が対照になる理由は {@link #getMessage_trailingNullsBecomeEmptyStrings()} の説明を参照）。
  * </p>
  *
@@ -229,8 +229,7 @@ public class YamlTrailingNullOracleTest {
      *
      * <p>
      * いずれか 1 つのフィールドに {@code ""} と記述した行は、全フィールドが {@code ""} のレコードになる。
-     * 本ケースは、本体では「空セル」でも「{@code ""}」でも同じ結果になることを示す対照ケースであり、
-     * 是正の前後で結果が変わらない。<br>
+     * 本ケースは、本体では「空セル」でも「{@code ""}」でも同じ結果になることを示す対照ケースである。<br>
      * Given: Excel は {@code ""}／空セル／空セル、YAML は {@code [""]}<br>
      * When:  YAML と本体（Excel）の双方を読み、{@code toDataRecords()} を比べる<br>
      * Then:  いずれも 3 フィールドとも "" になること
@@ -261,7 +260,7 @@ public class YamlTrailingNullOracleTest {
      *
      * <p>
      * 末尾のフィールドの値を書かなければ、そのフィールドは {@code ""} として扱われる。
-     * 本ケースは是正の前後で結果が変わらない対照ケースである。<br>
+     * 本ケースは対照ケースである。<br>
      * Given: fields 3 件に対し値行 {@code ["x"]}<br>
      * When:  YAML と本体（Excel）の双方を読み、{@code toDataRecords()} を比べる<br>
      * Then:  いずれも FIELD1="x"、FIELD2=""、FIELD3="" になること
@@ -301,7 +300,7 @@ public class YamlTrailingNullOracleTest {
      * ファイルデータと同じ {@code onReadLine} の {@code trimTailCopy} を通る。<br>
      * なお {@code messages} は固定長のため、{@code DataRecord} へ変換する際にデータ型のパディング除去
      * （{@code DataFileFragment#removePadding}）を通り、値が null でも "" が返る。そのため本ケースは
-     * {@code DataRecord} の水準では是正の前後で結果が変わらない（実測済み）。null と "" の差が
+     * {@code DataRecord} の水準では null と "" の差が現れない。null と "" の差が
      * {@code DataRecord} に現れるのは {@code MockMessages$MockMessage#removePadding}
      * （{@code nablarch-testing}）を通る送信同期電文の経路であり、
      * そちらは {@link #getSendSyncMessage_trailingNullsBecomeEmptyStrings()} が担保する。

@@ -54,10 +54,8 @@ import static org.junit.Assert.assertThat;
  * <p>
  * 4 種（{@code {}} の行／全値 {@code ""} の行／{@code null} だけの行／マーカーカラムだけに値がある行）を
  * テーブルデータ（{@code setup_tables}、ケース T1〜T6）と {@code LIST_MAP}（{@code list_maps}、
- * ケース L1〜L6）の双方で確かめる。是正の前後で結果が変わるのは T2・L2 である
- * （是正前は「全ての値が空文字」の行も読み飛ばしていたため）。他は結果が
- * 変わらない対照ケースで、是正が {@code {}}・Java null・マーカーカラムの扱いを壊していないことを
- * 固定する（マーカーカラムだけに値がある行は、是正前の判定でもマーカーの値を非空と見て残していた）。
+ * ケース L1〜L6）の双方で確かめる。中心は、すべての値が空文字の行を読み飛ばさないこと（T2・L2）である。
+ * ほかは、{@code {}}・Java null・マーカーカラムの扱いを確かめる対照ケースである。
  * </p>
  * <p>
  * 「マーカーカラムだけに値がある行」は 3 通りの書き方で置く。いずれも行が読み飛ばされない点は同じで、
@@ -223,7 +221,7 @@ public class YamlBlankEntryOracleTest {
      *
      * <p>
      * 読み飛ばしの条件は、Excel 形式では行の全セルが空セル、YAML 形式では {@code rows:} の要素が
-     * 空マッピング {@code {}} であることである。是正の前後で結果が変わらない対照ケースである。<br>
+     * 空マッピング {@code {}} であることである。対照ケースである。<br>
      * Given: 通常行 1 件と、空マッピング（Excel は全セル空）の行 1 件<br>
      * When:  YAML と本体（Excel）の双方を {@code getSetupTableData} で読む<br>
      * Then:  いずれも通常行 1 件だけになること
@@ -255,7 +253,7 @@ public class YamlBlankEntryOracleTest {
      *
      * <p>
      * 読み飛ばしの条件は「全セルが空セル」（Excel）と「空マッピング {@code {}}」（YAML）だけであり、
-     * null はそのどちらでもないため値として残る。是正の前後で結果が変わらない対照ケースである。<br>
+     * null はそのどちらでもないため値として残る。対照ケースである。<br>
      * Given: 通常行 1 件と、全カラムが null（Excel は全セル {@code null}）の行 1 件<br>
      * When:  YAML と本体（Excel）の双方を {@code getSetupTableData} で読む<br>
      * Then:  いずれも 2 件になり、2 件目の全カラムが null であること
@@ -362,7 +360,7 @@ public class YamlBlankEntryOracleTest {
      *
      * <p>
      * 根拠は {@link #getSetupTableData_emptyMappingRowIsSkipped()} と同じ。
-     * 是正の前後で結果が変わらない対照ケースである。<br>
+     * 対照ケースである。<br>
      * Given: 通常行 1 件と、空マッピング（Excel は全セル空）の行 1 件<br>
      * When:  YAML と本体（Excel）の双方を {@code getListMap} で読む<br>
      * Then:  いずれも通常行 1 件だけになること
@@ -393,7 +391,7 @@ public class YamlBlankEntryOracleTest {
      *
      * <p>
      * 根拠は {@link #getSetupTableData_allNullRowIsKept()} と同じ。
-     * 是正の前後で結果が変わらない対照ケースである。<br>
+     * 対照ケースである。<br>
      * Given: 通常行 1 件と、全キーが null（Excel は全セル {@code null}）の行 1 件<br>
      * When:  YAML と本体（Excel）の双方を {@code getListMap} で読む<br>
      * Then:  いずれも 2 件になり、2 件目の全キーの値が null であること

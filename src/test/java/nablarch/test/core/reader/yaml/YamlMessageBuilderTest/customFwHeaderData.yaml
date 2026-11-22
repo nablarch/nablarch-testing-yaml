@@ -1,4 +1,4 @@
-# プロジェクト独自キーを含む fw_header マップテスト用（T2 手順6）
+# プロジェクト独自キーを含む fw_header マップのテスト用データ
 # fw_header に記載できるキーは reader.fwHeaderfields の名前
 # （省略時は requestId・userId・resendFlag・resultCode）だけであり、それ以外のキーがあるとエラーになる。
 # reader.fwHeaderfields に customField を設定すれば通り、設定しなければエラーになることを検証する

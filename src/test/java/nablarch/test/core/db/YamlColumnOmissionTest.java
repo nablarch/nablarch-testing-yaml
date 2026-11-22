@@ -29,14 +29,14 @@ import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 /**
- * {@code ntf-testdata-yaml-schema.json} の {@code properties.expected_tables}（:18）・
- * {@code properties.expected_complete_tables}（:25）・
- * {@code $defs.table_data.properties.rows}（:108）の description が述べる
+ * {@code ntf-testdata-yaml-schema.json} の {@code properties.expected_tables}・
+ * {@code properties.expected_complete_tables}・
+ * {@code $defs.table_data.properties.rows} の description が述べる
  * 「カラムの省略」の挙動を、YAML ファイルを経由した実経路（{@link YamlTestDataParser} →
  * {@link TableData} → {@link Assertion}）で固定する。
  *
  * <p>
- * カラムの省略には2種類あり、扱いが異なる（{@code #24} で is 108 に明文化）。
+ * カラムの省略には2種類あり、扱いが異なる。
  * (1) カラム名決定行に無いカラム（全ての行で省略した場合のほか、カラム名決定行より
  * 後ろの行にだけ書いた場合もこれに当たる）。
  * (2) カラム名決定行にはあるが個々の行で省略したカラム（値 null として保持される）。
@@ -302,7 +302,7 @@ public class YamlColumnOmissionTest {
     /**
      * (2) の例外は「行ごとの省略」に限らない: Boolean 型カラムにクォートなし小文字 {@code null} を
      * 明示した場合（省略ではなく明示的な記述）も同じ NullPointerException になる。
-     * これは :108 の「行ごとに省略せず値を明示すること」という助言が、読み手が null を明示することで
+     * これは rows の description にある「行ごとに省略せず値を明示すること」という助言が、読み手が null を明示することで
      * 満たしてしまえる書き方になっており、その場合も NPE を防げないことの実証である。
      */
     @Test

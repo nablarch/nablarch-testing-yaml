@@ -1,4 +1,4 @@
-# RS-08: isResourceExisting のテスト用ダミーファイル
+# isResourceExisting のテスト用ダミーファイル
 
 list_maps:
   - id: dummy

@@ -1,4 +1,4 @@
-# T2: fw_header マップ対応テスト用データ
+# fw_header マップのテスト用データ
 # messages エントリ直下の fw_header: マップから FW 制御ヘッダを取得することを検証する
 
 messages:
@@ -47,7 +47,7 @@ messages:
         rows:
           - ["HELLO"]
 
-  # 2-5: fw_header の値にバックスラッシュと r の2文字（"\\r"）を書いた場合。
+  # fw_header の値にバックスラッシュと r の2文字（"\\r"）を書いた場合。
   #      この2文字を含む値は YAML 形式では書けず、エラーになる。
   - id: literalCrInFwHeaderValue001
     fw_header:
@@ -61,7 +61,7 @@ messages:
         rows:
           - ["HELLO"]
 
-  # 2-5: 同じ2文字を fw_header のキーに書いた場合。
+  # 同じ2文字を fw_header のキーに書いた場合。
   - id: literalCrInFwHeaderKey001
     fw_header:
       "req\\rId": "0000000001"

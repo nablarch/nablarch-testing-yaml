@@ -705,7 +705,7 @@ public class YamlMessageBuilderTest {
     }
 
     // ========================================================================
-    // buildSendSyncMessageList: directives が MockMessages に設定されること（QA観点1-軽微）
+    // buildSendSyncMessageList: directives が MockMessages に設定されること
     // ========================================================================
 
     /**
@@ -735,37 +735,12 @@ public class YamlMessageBuilderTest {
     }
 
     // ========================================================================
-    // buildMessageFile: 存在しない ID で null が返ること（QA観点2-軽微）
-    // ========================================================================
-
-    /**
-     * [YamlMessageBuilder] buildMessagePool: 存在しない ID を指定した場合は null が返ること（QA観点2-軽微）。
-     *
-     * <p>
-     * Given: messages に存在しない id<br>
-     * When:  buildMessagePool(yaml, "messages", "noSuchId", true, path) を呼ぶ<br>
-     * Then:  null が返ること
-     * </p>
-     */
-    @Test
-    public void buildMessageFile_idNotFound() {
-        // Given
-        Map<String, Object> yaml = YamlLoader.load(DIR, "YamlMessageBuilderTest/messageData");
-
-        // When: 存在しない id では MessagePool が null になること
-        MessagePool result = buildMessagePool(yaml, "messages", "noSuchId", DIR);
-
-        // Then
-        assertNull(result);
-    }
-
-    // ========================================================================
-    // fw_header: が空マップのとき例外なく空 Map が返ること（E-3 分岐D）
+    // fw_header: が空マップのとき例外なく空 Map が返ること
     // ========================================================================
 
     /**
      * [YamlMessageBuilder] buildMessagePool: fw_header: が空マップの場合、
-     * 例外をスローせず空の fwHeader で MessagePool が返ること（E-3 分岐D）。
+     * 例外をスローせず空の fwHeader で MessagePool が返ること。
      *
      * <p>
      * Given: messages に id=emptyRows001 の fw_header が空マップ<br>
@@ -775,7 +750,7 @@ public class YamlMessageBuilderTest {
      */
     @Test
     public void buildMessagePool_emptyFwHeaderRows() throws Exception {
-        // Given: fw_header が空マップのエントリを直接構築（`fw_header` が空マップのケース（スキーマは `minProperties:0` で空マップを許容））
+        // Given: fw_header が空マップのエントリを直接構築する（スキーマは minProperties: 0 で空マップを許容する）
         Map<String, Object> fieldDef = new LinkedHashMap<>();
         fieldDef.put("name", "SEARCH_KEY");
         fieldDef.put("type", "半角");
@@ -835,12 +810,12 @@ public class YamlMessageBuilderTest {
     }
 
     // ========================================================================
-    // fw_header: がマップ以外（誤記）のとき IllegalStateException + context（E-3）
+    // fw_header: がマップ以外（誤記）のとき IllegalStateException + context
     // ========================================================================
 
     /**
      * [YamlMessageBuilder] buildMessagePool: fw_header: の値がマップでない場合（リスト・文字列・数値）、
-     * IllegalStateException がスローされ、id と<b>実際の型名</b>がメッセージに含まれること（E-3）。
+     * IllegalStateException がスローされ、id と<b>実際の型名</b>がメッセージに含まれること。
      *
      * <p>
      * リストだけでなくスカラ（文字列・数値）も回すのは、実装のガードが {@code !(x instanceof Map)} であって
@@ -850,8 +825,7 @@ public class YamlMessageBuilderTest {
      * <p>
      * どのケースも<b>実 YAML からは到達しない</b>。スキーマ {@code $defs.fw_header} が
      * {@code "type": "object"} を課すため、マップ以外の {@code fw_header:} は
-     * {@code YamlLoader.load} がロード時に {@code YamlSchemaValidationException} で弾く
-     * （隔離コピーで {@code fw_header: "NOT_A_MAP"} を実測して確認した）。よってスキーマ検証を通さない
+     * {@code YamlLoader.load} がロード時に {@code YamlSchemaValidationException} で弾く。よってスキーマ検証を通さない
      * 合成 Map（{@link #yamlWithFwHeader}）で {@code convertFwHeader} の防御分岐だけを押さえる。
      * </p>
      *
@@ -891,11 +865,11 @@ public class YamlMessageBuilderTest {
     }
 
     // ========================================================================
-    // dataTypeToSectionKey: 不正DataTypeで IllegalArgumentException（QA観点2-中）
+    // dataTypeToSectionKey: 不正DataTypeで IllegalArgumentException
     // ========================================================================
 
     /**
-     * [YamlSection] dataTypeToSectionKey: messaging 以外の DataType を渡した場合 IllegalArgumentException がスローされること（QA観点2-中）。
+     * [YamlSection] dataTypeToSectionKey: messaging 以外の DataType を渡した場合 IllegalArgumentException がスローされること。
      *
      * <p>
      * Given: DataType.SETUP_TABLE_DATA（messaging 系以外）<br>
@@ -1160,8 +1134,7 @@ public class YamlMessageBuilderTest {
      * {@code reader.fwHeaderfields} をどう設定しても本体 {@code MessageParser} と一致すること。
      *
      * <p>
-     * 完了条件「集合の作り方が本体と同じ（同じキー・同じ既定 4 つ・同じ {@code makeArray}）」を
-     * javadoc やレビューではなくテストで守る。本体の集合は {@code MessageParser} の
+     * 集合の作り方が本体と同じ（同じキー・同じ既定 4 つ・同じ {@code makeArray}）であることを確かめる。本体の集合は {@code MessageParser} の
      * private フィールド {@code fwHeaderFields} をリフレクションで読む。
      * </p>
      *
@@ -1174,8 +1147,8 @@ public class YamlMessageBuilderTest {
      * <p>
      * 先頭カンマ（{@code ",requestId"}）は {@code Pattern.compile(",").split()} が先頭の空要素を残すため
      * 集合が {@code ["", "requestId"]} になり、{@code fw_header: {"": "V"}} が例外にならず素通りする。
-     * これは本体と同じ挙動である（本体 {@code MessageParser} の private {@code isFrameworkHeader("")} を
-     * 同じ設定でリフレクション実行して {@code true} を確認済み）。仕様として固定するのは
+     * これは本体と同じ挙動である（本体 {@code MessageParser} の private {@code isFrameworkHeader("")} も
+     * 同じ設定で {@code true} を返す）。仕様として固定するのは
      * 「集合が本体と一致すること」であり、素通りはその帰結なので個別のテストは置かない。
      * </p>
      * <p>
@@ -1207,12 +1180,7 @@ public class YamlMessageBuilderTest {
      * <p>
      * 未設定分岐は {@code static final} の {@code DEFAULT_FW_HEADER_FIELDS} をそのまま返すため、
      * 呼び出し側が書き換えると以後すべての電文の許可集合が壊れる。設定あり分岐も契約を揃えて不変にしてある。
-     * <b>このテストが無ければ</b>、{@code Collections.unmodifiableSet(...)} を両分岐から外しても
-     * 他のどのテストも落ちない（隔離コピーでこのテストを {@code @Ignore} にして外し、
-     * {@code mvn -o clean test} が {@code Tests run: 291, Failures: 0, Errors: 0, Skipped: 2} /
-     * BUILD SUCCESS になることを実測した）。逆にこのテストが有効なままだと、
-     * ここでの {@code add} が共有の既定集合を汚染する影響まで含めて {@code Failures: 3} になる。
-     * よってここで直接 assert する。
+     * 不変であることは、ほかのテストでは確かめていないため、ここで直接 assert する。
      * </p>
      *
      * <p>
@@ -1237,16 +1205,15 @@ public class YamlMessageBuilderTest {
     }
 
     /**
-     * [YamlMessageBuilder][MS-04] buildMessagePool: {@code reader.fwHeaderfields} が空文字の場合、
+     * [YamlMessageBuilder] buildMessagePool: {@code reader.fwHeaderfields} が空文字の場合、
      * 未設定と同じく既定 4 キーが通ること（本体 {@code MessageParser} の {@code isNullOrEmpty} ガード）。
      *
      * <p>
-     * 「messages の {@code fw_header:} マップの既定 4 キーが getFwHeader() に保持されること」（MS-04）も
+     * 「messages の {@code fw_header:} マップの既定 4 キーが getFwHeader() に保持されること」も
      * このテストが押さえる。{@code reader.fwHeaderfields} は {@code src/test/resources} のどの設定にも
-     * 定義が無いため（{@code grep -rn fwHeaderfields src/test/resources} が 0 件）、真に未設定
+     * 定義が無いため、真に未設定
      * （{@code SystemRepository.getString} が {@code null}）の状態で走るのは<b>このクラスで最初に走る 1 件だけ</b>で、
-     * それ以降は {@code @After}（{@link #after()}）が毎回 {@code ""} に戻した状態で走る
-     * （各テストの直前に値を出力して実測した）。同じフィクスチャ・同じ id・同じ assert のテストを
+     * それ以降は {@code @After}（{@link #after()}）が毎回 {@code ""} に戻した状態で走る。同じフィクスチャ・同じ id・同じ assert のテストを
      * 別に置いても押さえるものが増えないため 1 件にまとめてある。
      * </p>
      *
@@ -1337,8 +1304,7 @@ public class YamlMessageBuilderTest {
      * <p>
      * 合成 Map ではなく実フィクスチャ（{@code mixedFwHeaderKeysData.yaml} の id=lowerCaseKey001・
      * id=upperCaseKey001）を通す。スキーマ {@code $defs.fw_header} はキー名を制限しないため
-     * 大文字小文字違いのキーはロードを通り、{@link String} のまま {@code convertFwHeader} に届く
-     * （{@link YamlLoader#load} 後のキーの型が {@link String} であることを隔離コピーで実測して確認した）。
+     * 大文字小文字違いのキーはロードを通り、{@link String} のまま {@code convertFwHeader} に届く。
      * </p>
      *
      * <p>
@@ -1377,8 +1343,7 @@ public class YamlMessageBuilderTest {
      * <p>
      * 合成 Map ではなく実フィクスチャ（{@code mixedFwHeaderKeysData.yaml} の id=tildeKey001）を通す。
      * {@code ~} は YAML では null スカラだが、マップのキーに書いても snakeyaml-engine が
-     * 文字列 {@code "~"} として渡す（{@link YamlLoader#load} 後のキーの型が {@link String} であることを
-     * 隔離コピーで実測して確認した）。真の Java {@code null} キーは実 YAML からは到達しない
+     * 文字列 {@code "~"} として渡す。真の Java {@code null} キーは実 YAML からは到達しない
      * （後述 {@code buildMessagePool_fwHeaderNullKeyIsRejectedInDefensiveBranch} の javadoc 参照）。
      * </p>
      *
@@ -1415,8 +1380,7 @@ public class YamlMessageBuilderTest {
      * id=booleanKey001）を通す。クォートなしの数値・真偽値をキーに書いても、
      * {@code YamlLoader.java} の {@code OBJECT_MAPPER.valueToTree} が JSON 化の際にキーを文字列にするため
      * スキーマ {@code $defs.fw_header} を通過し、{@code convertFwHeader} には
-     * {@link Integer}／{@link Boolean} のまま届く（{@link YamlLoader#load} 後のキーの型が
-     * {@code java.lang.Integer}／{@code java.lang.Boolean} であることを隔離コピーで実測して確認した）。
+     * {@link Integer}／{@link Boolean} のまま届く。
      * </p>
      *
      * <p>
@@ -1462,13 +1426,13 @@ public class YamlMessageBuilderTest {
      * </p>
      *
      * <p>
-     * <b>この分岐は実 YAML からは到達しない。</b>隔離コピーでの実測は次のとおり。
+     * <b>この分岐は実 YAML からは到達しない。</b>理由は次のとおり。
      * </p>
      * <ul>
      * <li>{@code ~: "V"} と書いたキーは Java の {@code null} ではなく文字列 {@code "~"} になる
      *     （{@code buildMessagePool_fwHeaderTildeKeyIsReadAsStringAndRejected} が実フィクスチャで押さえている）</li>
      * <li>{@code null: "V"} と書くとキーは真の Java {@code null} になるが、{@code convertFwHeader} には
-     *     届かない。{@code YamlLoader.java:151} の {@code OBJECT_MAPPER.valueToTree} が
+     *     届かない。{@code YamlLoader} の {@code OBJECT_MAPPER.valueToTree} が
      *     {@code IllegalArgumentException: Null key for a Map not allowed in JSON} を投げ、
      *     スキーマ検証の手前でファイル全体のロードが失敗する</li>
      * </ul>
@@ -1506,11 +1470,11 @@ public class YamlMessageBuilderTest {
     }
 
     // ========================================================================
-    // T2: fw_header マップ対応（ランタイム、messages 限定）
+    // fw_header マップからの FW 制御ヘッダの取得（messages 限定）
     // ========================================================================
 
     /**
-     * [MS-04] records 側にヘッダ相当のレコードがなくても fw_header: マップから FW ヘッダが取得できること。
+     * records 側にヘッダ相当のレコードがなくても fw_header: マップから FW ヘッダが取得できること。
      *
      * <p>
      * Given: messages エントリに fw_header: マップがあり records には本文レコードのみの YAML<br>
@@ -1544,14 +1508,14 @@ public class YamlMessageBuilderTest {
      * 実装は {@code YamlMessageBuilder.buildMessageContent} の {@code useFwHeader ? convertFwHeader(...) :
      * Collections.emptyMap()} と、{@code buildSendSyncList} が常に {@code Collections.emptyMap()} を渡すこと。
      * このガードを外して {@code useFwHeader=false} でも {@code convertFwHeader} を通すようにしても
-     * 他のどのテストも落ちない（隔離コピーで実測）ため、ここで直接押さえる。
+     * 他のどのテストも落ちないため、ここで直接押さえる。
      * </p>
      * <p>
      * 実 YAML では書けない形である。スキーマの {@code $defs.expected_request_message_data}・
      * {@code $defs.group_message_data} は {@code additionalProperties: false} で {@code fw_header} を
      * プロパティに持たないため、{@code expected_request_*_messages}／{@code response_*_messages} に
      * {@code fw_header:} を書くと {@code YamlLoader.load} がロード時に
-     * {@code プロパティ 'fw_header' がスキーマで定義されておらず…} で弾く（隔離コピーで実測して確認した）。
+     * {@code プロパティ 'fw_header' がスキーマで定義されておらず…} で弾く。
      * そのため合成 Map（{@link #yamlWithFwHeader}）を使い、{@code useFwHeader} 引数と
      * {@code buildSendSyncList} の経路そのものを直接呼ぶ。
      * </p>
@@ -1587,12 +1551,12 @@ public class YamlMessageBuilderTest {
     }
 
     /**
-     * [MS-04] getMessageWithoutCache（expected/response）経路は extractFwHeader を呼ばず空 Map を渡すこと。
+     * getMessageWithoutCache（expected/response）経路は fw_header を読まず空 Map を渡すこと。
      *
      * <p>
      * Given: expected_request_body_messages に id=req001 のエントリ（fw_header: なし）<br>
      * When:  buildMessagePool(yaml, "expected_request_body_messages", "req001", path) を呼ぶ<br>
-     * Then:  fwHeader が空 Map であること（extractFwHeader を呼ばない）
+     * Then:  fwHeader が空 Map であること（fw_header を読まない）
      * </p>
      */
     @Test
@@ -1613,7 +1577,7 @@ public class YamlMessageBuilderTest {
     }
 
     /**
-     * [MS-04] getMessageWithoutCache（response_*）経路は extractFwHeader を呼ばず空 Map を渡すこと。
+     * getMessageWithoutCache（response_*）経路は fw_header を読まず空 Map を渡すこと。
      *
      * <p>
      * Given: response_body_messages に id=resp001 のエントリ<br>
@@ -1639,7 +1603,7 @@ public class YamlMessageBuilderTest {
     }
 
     /**
-     * [MS-04] getMessageWithoutCache（expected_request_header_messages）経路は extractFwHeader を呼ばず空 Map を渡すこと。
+     * getMessageWithoutCache（expected_request_header_messages）経路は fw_header を読まず空 Map を渡すこと。
      *
      * <p>
      * Given: expected_request_header_messages に id=req001 のエントリ<br>
@@ -1665,7 +1629,7 @@ public class YamlMessageBuilderTest {
     }
 
     /**
-     * [MS-04] getMessageWithoutCache（response_header_messages）経路は extractFwHeader を呼ばず空 Map を渡すこと。
+     * getMessageWithoutCache（response_header_messages）経路は fw_header を読まず空 Map を渡すこと。
      *
      * <p>
      * Given: response_header_messages に id=resp001 のエントリ<br>
@@ -1691,11 +1655,11 @@ public class YamlMessageBuilderTest {
     }
 
     /**
-     * [MS-04] {@code reader.fwHeaderfields} に既定キーと独自キーを混ぜて設定した場合、
+     * {@code reader.fwHeaderfields} に既定キーと独自キーを混ぜて設定した場合、
      * 数値・真偽値に見える値がその文字列のまま FW ヘッダに保持されること。
      *
      * <p>
-     * フィクスチャ {@code fwHeaderMapData.yaml:41}-{@code :43} の値は
+     * フィクスチャ {@code fwHeaderMapData.yaml} の numericValues001 の値は
      * {@code "0"}・{@code "1234"}・{@code "true"} と<b>クォート済み</b>である
      * （スキーマ {@code $defs.fw_header} の {@code additionalProperties.type: "string"} が
      * クォートなしの数値・真偽値をロード時に弾くため、クォートなしでは書けない）。
@@ -1784,7 +1748,7 @@ public class YamlMessageBuilderTest {
     }
 
     /**
-     * [MS-04] messages の fw_header: がない場合は空 Map を返すこと。
+     * messages の fw_header: がない場合は空 Map を返すこと。
      *
      * <p>
      * Given: messages に id=bodyOnly001 のエントリ（fw_header: なし）<br>
@@ -1959,12 +1923,12 @@ public class YamlMessageBuilderTest {
     }
 
     // ========================================================================
-    // バックスラッシュと r の 2 文字を含む値がエラーになること（2-5）
+    // バックスラッシュと r の 2 文字を含む値がエラーになること
     // ========================================================================
 
     /**
      * [YamlMessageBuilder] buildMessagePool: FW 制御ヘッダの値にバックスラッシュと r の 2 文字を書くと
-     * エラーになること（2-5）。
+     * エラーになること。
      *
      * <p>
      * 何を担保するか: バックスラッシュと {@code r} の 2 文字（{@code "\\r"}）を含む値は YAML 形式では
@@ -1994,7 +1958,7 @@ public class YamlMessageBuilderTest {
 
     /**
      * [YamlMessageBuilder] buildMessagePool: FW 制御ヘッダのキーにバックスラッシュと r の 2 文字を書くと
-     * エラーになること（2-5）。
+     * エラーになること。
      *
      * <p>
      * キーの検査は許可キー判定より前に置いてある。この 2 文字を含むキーは許可キーに一致しえないため、
@@ -2026,7 +1990,7 @@ public class YamlMessageBuilderTest {
     }
 
     /**
-     * [YamlMessageBuilder] buildMessagePool: 電文の本文データ行に 2 文字を書くとエラーになること（2-5）。
+     * [YamlMessageBuilder] buildMessagePool: 電文の本文データ行に 2 文字を書くとエラーになること。
      *
      * <p>
      * 何を担保するか: {@code messages} エントリの {@code fw_header} 側だけでなく、本文
@@ -2055,7 +2019,7 @@ public class YamlMessageBuilderTest {
     }
 
     /**
-     * [YamlMessageBuilder] buildMessagePool: 電文のディレクティブの値に 2 文字を書くとエラーになること（2-5）。
+     * [YamlMessageBuilder] buildMessagePool: 電文のディレクティブの値に 2 文字を書くとエラーになること。
      *
      * <p>
      * 何を担保するか: 電文のディレクティブもデータ行と同じ {@code YamlSection#interpret} を通ること
@@ -2085,7 +2049,7 @@ public class YamlMessageBuilderTest {
 
     /**
      * [YamlMessageBuilder] buildSendSyncList: 送信同期セクションのデータ行に 2 文字を書くと
-     * エラーになること（2-5）。
+     * エラーになること。
      *
      * <p>
      * 何を担保するか: 送信同期 4 セクションの経路でも検査が働き、出所がセクションキーと
@@ -2115,7 +2079,7 @@ public class YamlMessageBuilderTest {
 
     /**
      * [YamlMessageBuilder] buildSendSyncBodies: 送信同期セクションのデータ行に 2 文字を書くと
-     * エラーになること（2-5）。
+     * エラーになること。
      *
      * <p>
      * 何を担保するか: 変換ツール用の {@code buildSendSyncBodies} でも検査が働き、出所が

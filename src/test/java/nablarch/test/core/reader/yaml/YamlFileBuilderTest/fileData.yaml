@@ -464,7 +464,7 @@ expected_files:
             type: 半角
         rows: []
 
-  # 2-5: バックスラッシュと r の2文字（"\\r"）を含む値。
+  # バックスラッシュと r の2文字（"\\r"）を含む値。
   #      この2文字を含む値は YAML 形式では書けず、エラーになる。
   #      データ行に書いた場合。
   - group_id: literalCrInRow
@@ -481,7 +481,7 @@ expected_files:
         rows:
           - ["\\r"]
 
-  # 2-5: 2文字が長い値の途中にある場合（部分一致で拒否されること）。
+  # 2文字が長い値の途中にある場合（部分一致で拒否されること）。
   - group_id: literalCrInsideRow
     path: dummy/literal_cr_inside_row.csv
     type: variable
@@ -496,7 +496,7 @@ expected_files:
         rows:
           - ["AB\\rCD"]
 
-  # 2-5: 同じ2文字をディレクティブの値に書いた場合。
+  # 同じ2文字をディレクティブの値に書いた場合。
   - group_id: literalCrInDirective
     path: dummy/literal_cr_directive.csv
     type: variable
@@ -511,7 +511,7 @@ expected_files:
         rows:
           - ["AAAAA"]
 
-  # 2-5: バックスラッシュと n の2文字（"\\n"）は2文字のまま残る（エラーにならない）。
+  # バックスラッシュと n の2文字（"\\n"）は2文字のまま残る（エラーにならない）。
   - group_id: literalLfInRow
     path: dummy/literal_lf_row.csv
     type: variable

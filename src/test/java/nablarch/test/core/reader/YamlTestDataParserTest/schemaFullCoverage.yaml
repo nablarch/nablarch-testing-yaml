@@ -1,6 +1,6 @@
-# S-6: JSON Schema 全項目網羅テスト用 YAML
+# JSON Schema 全項目網羅テスト用 YAML
 # スキーマ（ntf-testdata-yaml-schema.json）の全項目を1ファイルに収録する。
-# 各項目が実装に正しく解釈されることを YamlTestDataParserTest#testSchemaFullCoverage で検証する。
+# 各項目が実装に正しく解釈されることを YamlTestDataParserTest#schemaFullCoverage で検証する。
 
 # ─── table_data ───────────────────────────────────────────────────────────────
 

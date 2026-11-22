@@ -1,8 +1,4 @@
-# RS-01: {dataName}.yaml ファイルを検索する
-# RS-03: YAML ネイティブ null は Java null として扱われる
-# RS-04: YAML ネイティブ boolean は文字列化される
-# RS-05: YAML ネイティブ integer/float は文字列化される
-# RS-06: 末尾の空要素は "" で補完する
+# テーブルデータと list_maps の読み込みのテスト用データ
 
 setup_tables:
   - table: TEST_TABLE

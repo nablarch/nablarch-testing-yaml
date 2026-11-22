@@ -43,10 +43,6 @@ import static org.junit.Assert.*;
 /**
  * {@link YamlTestDataParser} のテストクラス。
  *
- * <p>
- * {@link TestDataReader#readLine()} が終端で null を返す仕様は {@link TestDataReader} 実装側のものであり、
- * {@code YamlTestDataParser} は {@link TestDataReader} を使用しないため対象外。
- * </p>
  */
 @RunWith(DatabaseTestRunner.class)
 public class YamlTestDataParserTest {
@@ -169,7 +165,7 @@ public class YamlTestDataParserTest {
     }
 
     // ========================================================================
-    // null 返却後の最終セクションデータ欠落防止
+    // 末尾のセクションのデータが欠落しないこと
     // ========================================================================
 
     /**
@@ -516,7 +512,7 @@ public class YamlTestDataParserTest {
     }
 
     /**
-     * [BUG-F] getExpectedTableData: rows が空のとき DB に行があれば assertTableEquals が FAIL すること（偽陰性の防止）。
+     * getExpectedTableData: rows が空のとき DB に行があれば assertTableEquals が FAIL すること（偽陰性の防止）。
      *
      * <p>
      * Given: DB の TEST_TABLE に 1 件のレコードがある<br>
@@ -550,7 +546,7 @@ public class YamlTestDataParserTest {
     }
 
     /**
-     * [BUG-F] getExpectedTableData: expected_complete_tables に rows: [] のとき NPE にならないこと。
+     * getExpectedTableData: expected_complete_tables に rows: [] のとき NPE にならないこと。
      *
      * <p>
      * Given: expected_complete_tables に rows: [] のエントリがある YAML<br>
@@ -697,7 +693,7 @@ public class YamlTestDataParserTest {
      * getExpectedFile: グループ ID 指定で対象グループのみ取得されること。
      *
      * <p>
-     * Given: setup_files と同構造で expected_files にも grp1 のエントリを追加したテストデータ<br>
+     * Given: setup_files と同構造で expected_files にも grp1 のエントリがあるテストデータ<br>
      * When:  getExpectedFile(dir, resource, "grp1") を呼ぶ<br>
      * Then:  grp1 の 1 件のみ返ること
      * </p>
@@ -741,7 +737,7 @@ public class YamlTestDataParserTest {
      * <p>
      * Given: messages の fw_header: マップに requestId="0000000001", userId="testUser01" が含まれる<br>
      * When:  getMessage を呼ぶ<br>
-     * Then:  MessagePool が返り、requestId と userId が extractFwHeader で正しく抽出されていること
+     * Then:  MessagePool が返り、requestId と userId が fw_header から正しく取り出されていること
      * </p>
      */
     @Test
@@ -1007,7 +1003,7 @@ public class YamlTestDataParserTest {
         assertThat("record_type: FW_HEADER が単に \"FW_HEADER\" というレコード種別になること",
                 messages.get(1).getRecordType(), is("FW_HEADER"));
 
-        // Then: 連番はフラグメント単位で 1 始まり（現行挙動）
+        // Then: 連番はフラグメント単位で 1 始まり
         assertThat("FW_HEADER レコードの値行にも連番が付与されること",
                 messages.get(0).getString(DataFileFragment.FIRST_FIELD_NO), is("1"));
         assertThat("2 行目の連番が \"2\" にインクリメントされること",
@@ -1090,31 +1086,31 @@ public class YamlTestDataParserTest {
     }
 
     /**
-     * getMessage: 旧形式（FW 制御ヘッダを record_type: FW_HEADER のレコードで表す書き方）が
-     * messages に残っている場合、スキーマ検証で弾かれること。
+     * getMessage: FW 制御ヘッダを record_type: FW_HEADER のレコードで表す書き方が
+     * messages にある場合、スキーマ検証で弾かれること。
      *
      * <p>
-     * 何を担保するか: 旧形式の書き方は通らないこと。現仕様では FW 制御ヘッダは {@code fw_header:} マップで
-     * 記述し、{@code record_type} に予約値はない。旧形式は FW_HEADER レコードと本文レコードの
+     * 何を担保するか: FW_HEADER レコードで FW 制御ヘッダを表す書き方は通らないこと。FW 制御ヘッダは
+     * {@code fw_header:} マップで記述し、{@code record_type} に予約値はない。この書き方は FW_HEADER レコードと本文レコードの
      * 2 レコードレイアウトになるが、電文のレコードレイアウトは1つであり 2 つ以上記述するとエラーになるため、
      * 電文を組み立てる手前のスキーマ検証（{@code records} の {@code maxItems: 1}）で弾かれる<br>
-     * Given: messages の id=legacyFwHeaderRecord001 に旧形式の FW_HEADER レコード（25 バイト）と
+     * Given: messages の id=fwHeaderRecord001 に FW_HEADER レコード（25 バイト）と
      *        BODY レコード（10 バイト）の 2 レコードがある読み込み単位<br>
-     * When:  getMessage(dir, resource, "legacyFwHeaderRecord001") を呼ぶ<br>
+     * When:  getMessage(dir, resource, "fwHeaderRecord001") を呼ぶ<br>
      * Then:  YamlSchemaValidationException がスローされ、メッセージに出所
      *        （ファイルパスと messages セクションの records のパス）が含まれること
      * </p>
      */
     @Test
-    public void getMessage_legacyFwHeaderRecordIsRejectedBySchemaValidation() {
+    public void getMessage_fwHeaderRecordIsRejectedBySchemaValidation() {
         // Given / When
         try {
-            sut.getMessage(DIR, "YamlTestDataParserTest/legacyFwHeaderRecord", "legacyFwHeaderRecord001");
+            sut.getMessage(DIR, "YamlTestDataParserTest/fwHeaderRecord", "fwHeaderRecord001");
             fail("YamlSchemaValidationException が期待される");
         } catch (YamlSchemaValidationException e) {
             // Then
             assertThat("エラーメッセージにファイルパスが含まれること",
-                    e.getMessage(), containsString("YamlTestDataParserTest/legacyFwHeaderRecord"));
+                    e.getMessage(), containsString("YamlTestDataParserTest/fwHeaderRecord"));
             assertThat("エラーメッセージに出所（messages セクションの records）が含まれること",
                     e.getMessage(), containsString("messages[0].records"));
             assertThat("レコードレイアウトの上限超過として弾かれること（maxItems 違反）",
@@ -1265,7 +1261,7 @@ public class YamlTestDataParserTest {
     }
 
     // ========================================================================
-    // setup_tables: rows が空のエントリは除外される
+    // setup_tables: rows が空のエントリは 0 行の TableData として返る
     // ========================================================================
 
     /**
@@ -1278,11 +1274,11 @@ public class YamlTestDataParserTest {
      * </p>
      */
     @Test
-    public void getSetupTableDataExcludesEmptyRows() {
+    public void getSetupTableDataReturnsEmptyTableForEmptyRows() {
         // Given / When
         List<TableData> result = sut.getSetupTableData(DIR, "YamlTestDataParserTest/tableData", "emptyRows");
 
-        // Then: rows:[] エントリは 0 行の TableData として返る（Excel 経路の振る舞いに合わせる）
+        // Then: rows:[] エントリは 0 行の TableData として返る（Excel 形式と同じ）
         assertThat(result.size(), is(1));
         assertThat(result.get(0).size(), is(0));
     }
@@ -1400,11 +1396,11 @@ public class YamlTestDataParserTest {
     }
 
     // ========================================================================
-    // S-6: JSON Schema 全項目網羅テスト
+    // JSON Schema 全項目網羅テスト
     // ========================================================================
 
     /**
-     * [S-6] schemaFullCoverage: スキーマの全トップレベルキー・全 directives・length="-" を含む YAML を
+     * schemaFullCoverage: スキーマの全トップレベルキー・全 directives・length="-" を含む YAML を
      * 実装が正しく解釈できること。
      *
      * <p>
@@ -1415,14 +1411,14 @@ public class YamlTestDataParserTest {
      *
      * <p>
      * 【設計方針】このメソッドは「スキーマ全11トップレベルキーを一括で通過させる統合煙突テスト」である。
-     * 各 DataType・DataFile 型・メッセージ経路の個別検証は既存の testRs0x_ / testGetSetupFile 等のメソッドで
-     * 実施済みであり、本メソッドはスキーマに定義されたすべての項目が実装によって解釈可能であることを
+     * 各 DataType・DataFile 型・メッセージ経路の個別検証は個別のテストメソッドで
+     * 確かめており、本メソッドはスキーマに定義されたすべての項目が実装によって解釈可能であることを
      * 一括で確認することを目的とするため、意図的に1メソッドに集約している。
      * </p>
      *
      * <p>
      * 【ディレクティブ値の検証方針】DataFile#setDirective() は無効なキーを IllegalArgumentException で
-     * スローする（DR-11・DataFileTest#testConvertValueWithInvalidDirective で確認済み）。そのため、
+     * スローする（本体の DataFileTest#testConvertValueWithInvalidDirective が確かめている）。そのため、
      * スキーマに記載した全 directives キー（text-encoding, record-separator, file-type, record-length,
      * positive/negative-zone/pack-sign-nibble, required-decimal-point, fixed-sign-position, required-plus-sign,
      * field-separator, quoting-delimiter, ignore-blank-lines, requires-title, max-record-length, title-record-type-name）を
@@ -1436,7 +1432,7 @@ public class YamlTestDataParserTest {
 
         // When / Then: 各セクションを読み込み、件数・型・値を検証する
         // setup_tables: group_id なし・grp1・emptySetup の 3 エントリ。
-        // グループID なし呼び出しは group_id フィールドのないエントリのみ返す（rows 空除外後の 1 件）。
+        // グループID なし呼び出しは group_id フィールドのないエントリのみ返す（1 件）。
         List<TableData> setupTables = sut.getSetupTableData(DIR, resource);
         assertThat("setup_tables: group_id なしエントリが取得できること", setupTables.size(), is(1));
         assertThat(setupTables.get(0).getTableName(), is("TEST_TABLE"));
@@ -1545,12 +1541,12 @@ public class YamlTestDataParserTest {
     }
 
     // ========================================================================
-    // T1: フィールド型記法を日本語名称に統一
+    // フィールド型の日本語名称
     // ========================================================================
 
     /**
-     * [IV-12] フィールド型を日本語名称で記述した固定長/可変長 YAML が
-     * dataTypeMapping identity mapping なしで例外なく読み込めること。
+     * フィールド型を日本語名称で記述した固定長/可変長 YAML が
+     * 例外なく読み込めること。
      * BasicDataTypeMapping.DEFAULT_TABLE の全 22 エントリ（X/N/XN/Z/SZ/P/SP/X9/SX9/B 系）を網羅する。
      *
      * <p>
@@ -1563,7 +1559,7 @@ public class YamlTestDataParserTest {
      * </p>
      */
     @Test
-    public void japaneseFieldTypeIsReadableWithoutIdentityMapping() {
+    public void japaneseFieldTypeIsReadable() {
         // Given / When
         List<DataFile> setupFiles = sut.getSetupFile(DIR, "YamlTestDataParserTest/japaneseFieldType");
         List<DataFile> expectedFiles = sut.getExpectedFile(DIR, "YamlTestDataParserTest/japaneseFieldType");
@@ -1579,22 +1575,22 @@ public class YamlTestDataParserTest {
     }
 
     /**
-     * [IV-12] identity mapping 廃止後、旧記法（型記号 X）を YAML に書くと例外になること。
+     * フィールド型を型記号（{@code X} など）で書くと例外になること。
      *
      * <p>
-     * Given: type: X（旧型記号記法）を含む YAML<br>
+     * Given: type: X（型記号）を含む YAML<br>
      * When:  getSetupFile を呼ぶ<br>
      * Then:  BasicDataTypeMapping が "X" を変換できず IllegalArgumentException が送出されること
      * </p>
      */
     @Test(expected = IllegalArgumentException.class)
-    public void oldTypeSymbolThrowsWhenIdentityMappingAbsent() {
+    public void typeSymbolThrows() {
         // Given / When / Then: IllegalArgumentException を期待
-        sut.getSetupFile(DIR, "YamlTestDataParserTest/oldTypeSymbol");
+        sut.getSetupFile(DIR, "YamlTestDataParserTest/typeSymbol");
     }
 
     // ========================================================================
-    // T6: expected_tables / expected_complete_tables 混在順序非依存
+    // expected_tables / expected_complete_tables 混在順序非依存
     // ========================================================================
 
     /**
@@ -1980,7 +1976,7 @@ public class YamlTestDataParserTest {
      *
      * <p>
      * {@code MessagePool#getFwHeader} はパッケージプライベートのため、リフレクションで
-     * {@code fwHeader} フィールドを直接取得する（既存テストと同じ手法）。
+     * {@code fwHeader} フィールドを直接取得する。
      * </p>
      */
     @SuppressWarnings("unchecked")

@@ -1,4 +1,4 @@
-# T6: expected_tables / expected_complete_tables 複数エントリ混在テスト用 YAML
+# expected_tables / expected_complete_tables 複数エントリ混在テスト用 YAML
 # 各セクションに複数エントリ（groupIDなし + grpA）を置き、グループID 単位で正しく取得できることを確認する。
 
 expected_tables:

@@ -1,5 +1,4 @@
-# RS-01: {dataName}.yaml ファイルを検索する
-# RS-07: readLine() が null を返した後、直前のセクションデータが欠落しない
+# ファイルデータの読み込みのテスト用データ（末尾に書いたセクションも欠落せずに読み込まれること）
 
 setup_files:
   - path: dummy/setup_fixed.dat

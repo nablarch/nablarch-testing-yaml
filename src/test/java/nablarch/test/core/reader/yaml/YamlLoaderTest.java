@@ -376,7 +376,7 @@ public class YamlLoaderTest {
      * [YamlLoader] load: basePath に末尾 "/" がない場合でも正常にロードできること。
      *
      * <p>
-     * buildFilePath の false 分岐（line 53）: basePath が "/" で終わっていない場合は "/" を補完して連結する。<br>
+     * basePath が "/" で終わっていない場合は "/" を補って連結する。<br>
      * DIR は末尾 "/" 付きのため、それを除いた basePath を使ってロードできることを確認する。<br>
      * Given: 末尾 "/" なしの basePath（DIR の末尾 "/" を除いた文字列）<br>
      * When:  load(DIR without trailing slash, "YamlLoaderTest/simple") を呼ぶ<br>
@@ -385,7 +385,7 @@ public class YamlLoaderTest {
      */
     @Test
     public void load_noTrailingSlashBasePathLoadsCorrectly() {
-        // Given: DIR の末尾 "/" を除いた basePath（false 分岐を踏む）
+        // Given: DIR の末尾 "/" を除いた basePath
         String basePathNoSlash = DIR.substring(0, DIR.length() - 1);
 
         // When
@@ -397,7 +397,7 @@ public class YamlLoaderTest {
     }
 
     /**
-     * [YamlLoader] load: 最近アクセスしたエントリが LRU キャッシュから追い出されないこと（QA観点2-中）。
+     * [YamlLoader] load: 最近アクセスしたエントリが LRU キャッシュから追い出されないこと。
      *
      * <p>
      * Given: lru1.yaml〜lru8.yaml（8ファイル）をロード後、lru1 に再アクセスする<br>
@@ -487,7 +487,7 @@ public class YamlLoaderTest {
      * [YamlLoader] load: type フィールドが enum 違反（fixed/variable 以外）の YAML をロードした場合は YamlSchemaValidationException がスローされること。
      *
      * <p>
-     * Given: type フィールドに "invalid_type" が設定された YAML ファイル（enum 違反）<br>
+     * Given: type フィールドに "csv" が設定された YAML ファイル（enum 違反）<br>
      * When:  load を呼ぶ<br>
      * Then:  YamlSchemaValidationException がスローされること
      * </p>

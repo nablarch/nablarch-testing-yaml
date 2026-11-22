@@ -98,8 +98,7 @@ public class YamlTableDataBuilderTest {
      *
      * <p>
      * 空行判定（{@code dropBlankRows}）は値を一切見ないため、このビルダを使うテストは
-     * 空行判定と値加工の前後関係を判別できない。判定を旧実装（全ての値が空文字なら行なし）へ
-     * 戻す変異を当てても、生値が非空である限りこれらのテストは落ちない（実測済み）。
+     * 空行判定と値加工の前後関係を判別できない。
      * </p>
      */
     private YamlTableDataBuilder newBlankingBuilder() {
@@ -338,7 +337,7 @@ public class YamlTableDataBuilderTest {
 
     /**
      * [YamlTableDataBuilder] buildTableDataList: 同一グループID に同一テーブル名のエントリが複数ある場合、
-     * 全件取得できること（QA観点2-軽微）。
+     * 全件取得できること。
      *
      * <p>
      * Given: setup_tables に group_id=dupTable で TEST_TABLE が 2 エントリ<br>
@@ -361,7 +360,7 @@ public class YamlTableDataBuilderTest {
     }
 
     /**
-     * [YamlTableDataBuilder] buildTableDataList: table キーが存在しないエントリで IllegalStateException がスローされること（E-1）。
+     * [YamlTableDataBuilder] buildTableDataList: table キーが存在しないエントリで IllegalStateException がスローされること。
      *
      * <p>
      * Given: setup_tables に table キーがない missingTable グループのエントリ<br>
@@ -605,7 +604,7 @@ public class YamlTableDataBuilderTest {
     }
 
     /**
-     * [YamlTableDataBuilder] buildListMapRows: データ行にバックスラッシュと r の 2 文字を書くとエラーになること（2-5）。
+     * [YamlTableDataBuilder] buildListMapRows: データ行にバックスラッシュと r の 2 文字を書くとエラーになること。
      *
      * <p>
      * 何を担保するか: バックスラッシュと {@code r} の 2 文字（{@code "\\r"}）を含む値は YAML 形式では書けず、
@@ -644,7 +643,7 @@ public class YamlTableDataBuilderTest {
     }
 
     /**
-     * [YamlTableDataBuilder] buildListMapRows: バックスラッシュと n の 2 文字はそのまま値になること（2-5）。
+     * [YamlTableDataBuilder] buildListMapRows: バックスラッシュと n の 2 文字はそのまま値になること。
      *
      * <p>
      * 何を担保するか: {@code "\\n"} は Excel 形式と同じく 2 文字のまま残ること。
@@ -669,7 +668,7 @@ public class YamlTableDataBuilderTest {
     }
 
     /**
-     * [YamlTableDataBuilder] buildListMapRows: 2 文字が長い値の途中にあってもエラーになること（2-5）。
+     * [YamlTableDataBuilder] buildListMapRows: 2 文字が長い値の途中にあってもエラーになること。
      *
      * <p>
      * 何を担保するか: 検査が部分一致（{@code String#contains}）であること。禁じているのは
@@ -699,7 +698,7 @@ public class YamlTableDataBuilderTest {
     }
 
     /**
-     * [YamlTableDataBuilder] buildListMapRows: バックスラッシュ 2 つと r の 3 文字もエラーになること（2-5 境界）。
+     * [YamlTableDataBuilder] buildListMapRows: バックスラッシュ 2 つと r の 3 文字もエラーになること（境界値）。
      *
      * <p>
      * 何を担保するか: 現在の実挙動を意図として固定する。YAML に {@code "\\\\r"} と書くと値は
@@ -729,7 +728,7 @@ public class YamlTableDataBuilderTest {
     }
 
     /**
-     * [YamlTableDataBuilder] buildListMapRows: バックスラッシュと大文字 R の 2 文字は通ること（2-5 境界）。
+     * [YamlTableDataBuilder] buildListMapRows: バックスラッシュと大文字 R の 2 文字は通ること（境界値）。
      *
      * <p>
      * 何を担保するか: 検査が大文字小文字を区別すること。依存先 nablarch-testing の
@@ -757,7 +756,7 @@ public class YamlTableDataBuilderTest {
     }
 
     /**
-     * [YamlTableDataBuilder] buildListMapRows: マーカーカラムの値は検査されないこと（2-5 対象外）。
+     * [YamlTableDataBuilder] buildListMapRows: マーカーカラムの値は検査されないこと。
      *
      * <p>
      * 何を担保するか: {@code YamlSection#rejectLiteralCr} の javadoc が設計判断として明記している
@@ -787,7 +786,7 @@ public class YamlTableDataBuilderTest {
 
     /**
      * [YamlTableDataBuilder] buildTableDataList: テーブルのデータ行にバックスラッシュと r の 2 文字を書くと
-     * エラーになること（2-5）。
+     * エラーになること。
      *
      * <p>
      * list_maps とテーブル系セクションは別々の {@code interpret} 呼び出しを通るため、両方を固定する<br>
@@ -981,7 +980,7 @@ public class YamlTableDataBuilderTest {
      * <p>
      * 何を担保するか: YAML 形式では改行文字を {@code "\r"}（CR）・{@code "\n"}（LF）と書き、
      * YAML のパーサが制御文字へ変換すること。CR 側は
-     * {@link #buildListMapRows_lineSeparatorIsInterpretedOnlyByYamlParser} で固定しており、
+     * {@link #buildListMapRows_yamlEscapeBecomesCr} で固定しており、
      * ここでは LF 側を固定する。<br>
      * Given: list_maps の lineFeedTest に YAML_LF_COL: "\n"<br>
      * When:  buildListMapRows(yaml, "lineFeedTest", path) を呼ぶ<br>
@@ -1640,7 +1639,7 @@ public class YamlTableDataBuilderTest {
      *
      * <p>
      * fillDefaults=true の経路は {@code fillDefaultValues()} が列名を dbInfo の全カラムへ差し替えるため、
-     * 「全カラムを空で書いた行」の扱いの変更がこの経路にも及ぶ。先頭・中間・末尾のどこに置いても
+     * 「全カラムを空で書いた行」の扱いはこの経路にも当てはまる。先頭・中間・末尾のどこに置いても
      * 残ること、および先頭行が列名解決の基準になることを固定する。<br>
      * Given: expected_complete_tables の blankValueRowComplete グループに
      *        値が全て空の 2 キーの行（先頭）・3 キーの通常行・値が全て空の 3 キーの行（中間）・
@@ -1758,11 +1757,10 @@ public class YamlTableDataBuilderTest {
      * <p>
      * 空行判定（{@code YamlSection#dropBlankRows}）は値を見ずキーの有無だけで行うため、値加工
      * （{@code YamlSection#interpret}）が全ての値を空文字にしても行は消えない。この事実の記録である。
-     * 空行除去は値加工より前に走り、この行の生値（{@code "to_be_blanked"}）は非空であるため、
-     * 判定を旧実装（全ての値が空文字なら行なし）へ戻す変異を当ててもこのテストは落ちない（実測済み）。
-     * 値ベースの判定への逆戻りを検知するのは
+     * 空行除去は値加工より前に走り、この行の生値（{@code "to_be_blanked"}）は非空である。
+     * 値で空行を判定していないことは
      * {@code YamlSectionTest#dropBlankRows_removesOnlyEmptyMappingRow} と
-     * {@code buildTableDataList_blankValueRowLeadingKeptAndDeterminesColumns} 等である。<br>
+     * {@code buildTableDataList_blankValueRowLeadingKeptAndDeterminesColumns} 等が確かめる。<br>
      * Given: setup_tables の interpretedToBlankRow グループに 通常行・全ての値が非空の行 の 2 エントリと、
      *        全ての値を空文字にするインタープリタだけを持つビルダ<br>
      * When:  buildTableDataList(yaml, "setup_tables", "[interpretedToBlankRow]", false, path) を呼ぶ<br>
@@ -1829,9 +1827,8 @@ public class YamlTableDataBuilderTest {
      * [YamlTableDataBuilder] buildListMapRows: 値加工を通すと全ての値が空文字になる行も、行として保持されること。
      *
      * <p>
-     * list_maps 経路でも、値加工が全ての値を空文字にした行が残ることを記録する（趣旨・変異確認の
-     * 結果ともに {@code buildTableDataList_rowInterpretedToAllBlankIsKept} と同じ。
-     * 旧実装へ戻す変異ではこのテストも落ちない）。<br>
+     * list_maps 経路でも、値加工が全ての値を空文字にした行が残ることを記録する（趣旨は
+     * {@code buildTableDataList_rowInterpretedToAllBlankIsKept} と同じ）。<br>
      * Given: list_maps の interpretedToBlankRowListMap に 通常行・全ての値が非空の行 の 2 エントリと、
      *        全ての値を空文字にするインタープリタだけを持つビルダ<br>
      * When:  buildListMapRows(yaml, "interpretedToBlankRowListMap", path) を呼ぶ<br>

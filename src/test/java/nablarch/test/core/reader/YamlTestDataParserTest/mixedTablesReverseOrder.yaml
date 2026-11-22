@@ -1,4 +1,4 @@
-# T6: expected_tables / expected_complete_tables 混在順序非依存テスト用 YAML（逆順）
+# expected_tables / expected_complete_tables 混在順序非依存テスト用 YAML（逆順）
 # 順序: expected_complete_tables → expected_tables
 
 expected_complete_tables:

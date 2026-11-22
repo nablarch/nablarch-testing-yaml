@@ -145,12 +145,12 @@ public class YamlFileBuilderTest {
     }
 
     /**
-     * [YamlFileBuilder] buildFileList: expected_files の末尾セクションデータが欠落しないこと。
+     * [YamlFileBuilder] buildFileList: YAML の末尾に書いた expected_files も取得できること。
      *
      * <p>
      * Given: setup_files の後に expected_files が YAML 末尾に記述されている<br>
      * When:  buildFileList(yaml, "expected_files", "", path) を呼ぶ<br>
-     * Then:  末尾セクションのデータが欠落せず 2 件返ること
+     * Then:  末尾に書いたセクションのデータも含めて 2 件返ること
      * </p>
      */
     @Test
@@ -161,7 +161,7 @@ public class YamlFileBuilderTest {
         // When
         List<DataFile> result = buildFileList(yaml, "expected_files", "", DIR);
 
-        // Then: 末尾セクションが欠落していないこと
+        // Then: 末尾に書いたセクションも取得できること
         assertThat(result.size(), is(2));
         assertThat(result.get(0), instanceOf(FixedLengthFile.class));
         assertThat(result.get(1), instanceOf(VariableLengthFile.class));
@@ -240,11 +240,11 @@ public class YamlFileBuilderTest {
     }
 
     // ========================================================================
-    // record_type が YAML に存在しない場合 "default" にフォールバックすること（QA観点2-軽微）
+    // record_type が YAML に存在しない場合 "default" にフォールバックすること
     // ========================================================================
 
     /**
-     * [YamlFileBuilder] buildFileList: records に record_type キーが存在しない場合 "default" にフォールバックすること（QA観点2-軽微）。
+     * [YamlFileBuilder] buildFileList: records に record_type キーが存在しない場合 "default" にフォールバックすること。
      *
      * <p>
      * Given: setup_files の noRecordType グループのエントリで records に record_type キーなし<br>
@@ -397,11 +397,11 @@ public class YamlFileBuilderTest {
     }
 
     // ========================================================================
-    // path キーが存在しないエントリで IllegalStateException がスローされること（E-2）
+    // path キーが存在しないエントリで IllegalStateException がスローされること
     // ========================================================================
 
     /**
-     * [YamlFileBuilder] buildFileList: path キーが存在しないエントリで IllegalStateException がスローされること（E-2）。
+     * [YamlFileBuilder] buildFileList: path キーが存在しないエントリで IllegalStateException がスローされること。
      *
      * <p>
      * Given: setup_files に path キーがない missingPath グループのエントリ<br>
@@ -441,7 +441,7 @@ public class YamlFileBuilderTest {
     }
 
     // ========================================================================
-    // 可変長ファイルで length なしのフィールドが正しく扱われること（QA観点2-軽微）
+    // records に複数のレコードレイアウトを記述した場合
     // ========================================================================
 
     /**
@@ -543,7 +543,7 @@ public class YamlFileBuilderTest {
     }
 
     /**
-     * [YamlFileBuilder] buildFileList: 可変長ファイルで length が指定されていない場合、setLengths が呼ばれないこと（QA観点2-軽微）。
+     * [YamlFileBuilder] buildFileList: 可変長ファイルで length が指定されていない場合、setLengths が呼ばれないこと。
      *
      * <p>
      * Given: setup_files の variable エントリで fields に length なし<br>
@@ -650,7 +650,7 @@ public class YamlFileBuilderTest {
      *
      * <p>
      * field-separator の "\\t" 指定はタブ文字（0x09）として設定される<br>
-     * Given: setup_files の variable エントリで directives.field-separator = "\\t"<br>
+     * Given: expected_files の tabSeparator グループの可変長エントリで directives.field-separator = "\\t"<br>
      * When:  buildFileList(yaml, "expected_files", "[tabSeparator]", path) を呼ぶ<br>
      * Then:  createLayout().getDirective().get("field-separator") がタブ文字（"\t"）であること
      * </p>
@@ -677,7 +677,7 @@ public class YamlFileBuilderTest {
     // ntf-testdata-yaml-schema.json の
     //   $defs.directives.properties.record-separator.description
     //   $defs.directives.properties.field-separator.description
-    // が述べている挙動を、YAML ファイルを経由した実際の経路で実測して固定する。
+    // が述べている挙動を、YAML ファイルを経由した実際の経路で確かめる。
     // 担保するのは以下の 2 点である。
     //   * description が示す記法（シンボル指定・バックスラッシュと t の 2 文字表記）が
     //     実行で通り、期待どおりの値になること
@@ -1037,11 +1037,11 @@ public class YamlFileBuilderTest {
     }
 
     // ========================================================================
-    // バックスラッシュと r の 2 文字を含む値がエラーになること（2-5）
+    // バックスラッシュと r の 2 文字を含む値がエラーになること
     // ========================================================================
 
     /**
-     * [YamlFileBuilder] buildFileList: データ行にバックスラッシュと r の 2 文字を書くとエラーになること（2-5）。
+     * [YamlFileBuilder] buildFileList: データ行にバックスラッシュと r の 2 文字を書くとエラーになること。
      *
      * <p>
      * 何を担保するか: バックスラッシュと {@code r} の 2 文字（{@code "\\r"}）を含む値は YAML 形式では書けず、
@@ -1071,7 +1071,7 @@ public class YamlFileBuilderTest {
     }
 
     /**
-     * [YamlFileBuilder] buildFileList: 2 文字が長い値の途中にあってもエラーになること（2-5）。
+     * [YamlFileBuilder] buildFileList: 2 文字が長い値の途中にあってもエラーになること。
      *
      * <p>
      * 何を担保するか: ファイル系のデータ行でも検査が部分一致（{@code String#contains}）であること。
@@ -1101,7 +1101,7 @@ public class YamlFileBuilderTest {
 
     /**
      * [YamlFileBuilder] buildFileList: ディレクティブの値にバックスラッシュと r の 2 文字を書くと
-     * エラーになること（2-5）。
+     * エラーになること。
      *
      * <p>
      * ディレクティブの値もデータ行と同じ {@code YamlSection#interpret} を通るため、同じ検査に載る<br>
@@ -1129,7 +1129,7 @@ public class YamlFileBuilderTest {
     }
 
     /**
-     * [YamlFileBuilder] buildFileList: データ行のバックスラッシュと n の 2 文字はそのまま値になること（2-5）。
+     * [YamlFileBuilder] buildFileList: データ行のバックスラッシュと n の 2 文字はそのまま値になること。
      *
      * <p>
      * 何を担保するか: {@code "\\n"} は Excel 形式と同じく 2 文字のまま残ること。
@@ -1206,7 +1206,7 @@ public class YamlFileBuilderTest {
     // ntf-testdata-yaml-schema.json の
     //   $defs.record_fragment.properties.rows.description
     // が述べている挙動を、YAML ファイルを経由した実際の経路
-    // （YamlFileBuilder#buildDataFileList → DataFile#toDataRecords()）で実測して固定する。
+    // （YamlFileBuilder#buildDataFileList → DataFile#toDataRecords()）で確かめる。
     // 担保するのは以下の 3 点である。
     //   * 値行の要素数が fields の件数に満たないとき、不足した末尾のフィールドが "" になること
     //   * 空配列 [] を 1 要素書くと、全フィールドが "" のレコード 1 件になること
@@ -1233,7 +1233,7 @@ public class YamlFileBuilderTest {
      * 「各配列の要素数が fields の件数に満たない場合、不足した末尾のフィールドは {@code ""} として扱われる」。<br>
      * 値行は fields の順序で先頭から対応付けられ、行データが尽きた位置以降は "" で埋められる。
      * 値行の先頭に 1 要素挿入して対応付けをずらすと FIELD1 の判定が落ち、不足分を null で埋めると
-     * FIELD2／FIELD3 の判定が落ちる（どちらも実際に確認済み。{@code checks/task-22.md} の変異確認欄）。<br>
+     * FIELD2／FIELD3 の判定が落ちる。<br>
      * Given: expected_files の shortRow グループに、fields 3 件に対し要素 1 件（{@code ["AAAAA"]}）の値行<br>
      * When:  buildFileList(yaml, "expected_files", "[shortRow]", path) を呼び toDataRecords() する<br>
      * Then:  レコード 1 件が返り、FIELD1 が "AAAAA"、FIELD2 と FIELD3 が "" になること
@@ -1268,8 +1268,7 @@ public class YamlFileBuilderTest {
      * 要素数 0 の値行も 1 件の値行として扱われ、全フィールドが "" で埋められる。
      * ここで固定するのは要素数 0 の配列という表記であり、空文字を要素数ぶん明示的に並べた
      * {@code ["", "", ""]} の側は {@link #buildFileList_allBlankFieldRecordIsKept()} が担保する。
-     * 空の値行をスキップすると件数の判定が落ち、不足分を null で埋めると各フィールドの判定が落ちる
-     * （どちらも実際に確認済み。{@code checks/task-22.md} の変異確認欄）。<br>
+     * 空の値行をスキップすると件数の判定が落ち、不足分を null で埋めると各フィールドの判定が落ちる。<br>
      * Given: expected_files の emptyRow グループに、fields 2 件に対し空配列 {@code []} 1 件の rows<br>
      * When:  buildFileList(yaml, "expected_files", "[emptyRow]", path) を呼び toDataRecords() する<br>
      * Then:  レコード 1 件が返り、FIELD1 と FIELD2 がいずれも "" になること
@@ -1302,7 +1301,7 @@ public class YamlFileBuilderTest {
      * 「データ行が 0 件のときは rows に空配列を書く（レコード定義はあるがデータ行が無い状態）」。<br>
      * rows が 0 件でもレコード定義は生成され、データ行だけが 0 件になる。
      * 0 件の rows をレコード定義ごと落とすとレコード定義の判定が落ち、空の値行を 1 件補うと
-     * データ行の判定が落ちる（どちらも実際に確認済み。{@code checks/task-22.md} の変異確認欄）。<br>
+     * データ行の判定が落ちる。<br>
      * Given: expected_files の noRows グループに、fields 2 件・{@code rows: []} のエントリ<br>
      * When:  buildFileList(yaml, "expected_files", "[noRows]", path) を呼ぶ<br>
      * Then:  DataFile が 1 件返り、レコード定義は 1 件生成され、toDataRecords() が 0 件であること

@@ -248,11 +248,11 @@ public class YamlSectionTest {
     }
 
     // ========================================================================
-    // interpret: インタープリタが 1 つも渡されなくても検査は行われること（2-5）
+    // interpret: インタープリタが 1 つも渡されなくても検査は行われること
     // ========================================================================
 
     /**
-     * [YamlSection] interpret: interpreters リストが空でもバックスラッシュと r の 2 文字は拒否されること（2-5）。
+     * [YamlSection] interpret: interpreters リストが空でもバックスラッシュと r の 2 文字は拒否されること。
      *
      * <p>
      * 何を担保するか: {@code interpret} が検査（{@code rejectLiteralCr}）を、インタープリタチェーンが
@@ -285,7 +285,7 @@ public class YamlSectionTest {
 
     /**
      * [YamlSection] interpret: interpreters リストが null でもバックスラッシュと r の 2 文字は
-     * 拒否されること（2-5）。
+     * 拒否されること。
      *
      * <p>
      * 何を担保するか: 空チェーンと同じく、null チェーンでも検査が早期 return より前に行われること。
