@@ -1727,6 +1727,32 @@ public class YamlTestDataParserTest {
                 is(sameInstance(repositoryResource.getComponent("compositeInterpreter"))));
     }
 
+    /**
+     * [#16] unit-test.xml の messagingTestDataParser が、解説書の設定どおりに組み立てられていること。
+     *
+     * <p>
+     * 解説書（取引単体テストの設定（HTTPメッセージング））は、YAML 形式の場合、
+     * {@code compositeInterpreter} だけを指定するとしている。<br>
+     * Given: unit-test.xml で初期化したシステムリポジトリ<br>
+     * When:  messagingTestDataParser を取得する<br>
+     * Then:  YamlTestDataParser で、インタープリタがデフォルト設定の compositeInterpreter だけであること
+     * </p>
+     */
+    @Test
+    public void messagingTestDataParserIsConfiguredAsDocumented() throws Exception {
+        // Given / When
+        Object messagingTestDataParser = repositoryResource.getComponent("messagingTestDataParser");
+
+        // Then
+        assertThat(messagingTestDataParser, is(instanceOf(YamlTestDataParser.class)));
+        Field field = YamlTestDataParser.class.getDeclaredField("interpreters");
+        field.setAccessible(true);
+        List<?> interpreters = (List<?>) field.get(messagingTestDataParser);
+        assertThat("インタープリタは 1 件だけであること", interpreters.size(), is(1));
+        assertThat("compositeInterpreter であること", interpreters.get(0),
+                is(sameInstance(repositoryResource.getComponent("compositeInterpreter"))));
+    }
+
     // ========================================================================
     // #35: fileExtensions（sendSyncTestData を設定しない）
     // ========================================================================
