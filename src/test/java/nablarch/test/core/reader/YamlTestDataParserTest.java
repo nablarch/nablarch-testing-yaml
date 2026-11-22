@@ -1692,11 +1692,11 @@ public class YamlTestDataParserTest {
     }
 
     // ========================================================================
-    // #16: テストデータのインタープリタ（dateTimeInterpreter・compositeInterpreter の 2 つだけ）
+    // テストデータのインタープリタ（dateTimeInterpreter・compositeInterpreter の 2 つだけ）
     // ========================================================================
 
     /**
-     * [#16] unit-test.xml の testDataParser が、解説書の設定どおりに組み立てられていること。
+     * unit-test.xml の testDataParser が、解説書の設定どおりに組み立てられていること。
      *
      * <p>
      * 解説書は、デフォルト設定 {@code nablarch/test/test-data.xml} のインタープリタのうち、
@@ -1728,7 +1728,7 @@ public class YamlTestDataParserTest {
     }
 
     /**
-     * [#16] unit-test.xml の messagingTestDataParser が、解説書の設定どおりに組み立てられていること。
+     * unit-test.xml の messagingTestDataParser が、解説書の設定どおりに組み立てられていること。
      *
      * <p>
      * 解説書（取引単体テストの設定（HTTPメッセージング））は、YAML 形式の場合、
@@ -1754,18 +1754,18 @@ public class YamlTestDataParserTest {
     }
 
     // ========================================================================
-    // #35: fileExtensions（sendSyncTestData を設定しない）
+    // fileExtensions（sendSyncTestData を設定しない）
     // ========================================================================
 
     /**
-     * [#35] filePathSetting: fileExtensions に sendSyncTestData キーが無いこと。
+     * filePathSetting: fileExtensions に sendSyncTestData キーが無いこと。
      *
      * <p>
      * 何を担保するか: YAML 形式では、モックアップクラスが読む同期応答メッセージ送信のテストデータは
      * リクエスト ID と同じ名前の<b>ディレクトリ</b>配下の {@code message.yaml} が読み込み単位になる。
      * このため {@code fileExtensions} に {@code sendSyncTestData} の拡張子を設定してはならない。
      * 設定するとテストデータが見つからず、テストの実行時に例外が発生する。<br>
-     * Given: unit-test.xmlが定義する filePathSetting<br>
+     * Given: unit-test.xml が定義する filePathSetting<br>
      * When:  リポジトリから filePathSetting を取得し fileExtensions を見る<br>
      * Then:  sendSyncTestData キーが存在しないこと
      * </p>
@@ -1785,7 +1785,7 @@ public class YamlTestDataParserTest {
     }
 
     /**
-     * [#16] YAML 形式用のインタープリタ: null の記法が YAML のパーサの解釈どおりに扱われること。
+     * YAML 形式用のインタープリタ: null の記法が YAML のパーサの解釈どおりに扱われること。
      *
      * <p>
      * NullInterpreter を指定しないため、クォート付きの "null" は文字列のまま残り、クォートなしの
@@ -1813,7 +1813,7 @@ public class YamlTestDataParserTest {
     }
 
     /**
-     * [#16] YAML 形式用のインタープリタ: QuotationTrimmer を含まないインタープリタリストで
+     * YAML 形式用のインタープリタ: QuotationTrimmer を含まないインタープリタリストで
      * YAML のダブルクォート値が正しく処理されること。
      *
      * <p>
