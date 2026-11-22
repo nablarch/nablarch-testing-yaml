@@ -282,10 +282,6 @@ public final class YamlFileBuilder {
     static void applyDirectives(DataFile file, Map<String, String> directives,
                                 List<TestDataInterpreter> interps, String source) {
         for (Map.Entry<String, String> e : directives.entrySet()) {
-            // ディレクティブ値にも渡されたインタープリタを適用する。
-            // YAML 経路では yamlInterpreters（QuotationTrimmer なし）が渡されるため
-            // YAML パーサが処理済みのクォートを二重処理することはない。
-            // Excel 経路では interpreters（QuotationTrimmer 含む）が渡される。
             file.setDirective(e.getKey(), interpret(e.getValue(), interps, source));
         }
     }

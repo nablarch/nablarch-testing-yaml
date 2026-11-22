@@ -338,10 +338,8 @@ public final class YamlSection {
      * {@link nablarch.test.core.util.interpreter.LineSeparatorInterpreter} が既定の置換パターン
      * （{@code DEFAULT_PATTERN}。Java 文字列 {@code "\\\\r"}、正規表現としてはリテラルのバックスラッシュ＋{@code r}）を
      * 既定の改行コード（{@code DEFAULT_LINE_SEP}。{@code LineSeparator.CR}）へ必ず置換するため、
-     * この 2 文字のまま残る値を作れないからである。一方 YAML 形式は
-     * {@code yamlInterpreters} にこのインタープリタを指定しない（null ・空文字・ダブルクォート・改行文字は
-     * YAML のパーサが構文として解釈するため、Excel 形式で必要な {@code NullInterpreter} ・
-     * {@code QuotationTrimmer} ・ {@code LineSeparatorInterpreter} を使わない）。
+     * この 2 文字のまま残る値を作れないからである。一方 YAML 形式は、改行を YAML の構文で書くため、
+     * {@code interpreters} に {@code LineSeparatorInterpreter} を指定しない。
      * したがって「CR として解釈する」は採れず、エラーにする。
      * なお、バックスラッシュと {@code n} の 2 文字は Excel 形式でも 2 文字のまま残るため通す。
      * </p>
