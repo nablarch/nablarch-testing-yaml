@@ -32,27 +32,20 @@ import static nablarch.test.core.reader.yaml.YamlSection.objectToString;
 import static nablarch.test.core.reader.yaml.YamlSection.toStr;
 
 /**
- * YAML のファイル系セクション（{@code setup_files}／{@code expected_files}）から、本体の器
+ * YAML のファイル系セクション（{@code setup_files}／{@code expected_files}）から、本体のオブジェクト
  * （{@link DataFile}）を直接組み立てるビルダ。
- *
- * <p>
- * YAML トップレベル Map を走査し、ディレクティブ適用・レコードレイアウト／データ行の組み立て・
- * 特殊記法の解釈・グループ ID 絞り込みを行う。レコードレイアウト組み立て
- * （{@link #buildFragmentsForFile}、{@link #buildFragmentsForMessage}、{@link #buildFragmentsForSendSync}）と
- * ディレクティブ写し取り（{@link #mapDirectives}）は
- * メッセージ系（{@link YamlMessageBuilder}）からも再利用する。
- * </p>
  *
  * @author kiyotis
  */
 public final class YamlFileBuilder {
 
+    /** 取得元パスごとにインタープリタを決めるもの */
     private final InterpreterResolver interpreterResolver;
 
     /**
      * コンストラクタ。
      *
-     * @param interpreterResolver basePath ごとに値加工インタープリタチェーンを解決する戦略
+     * @param interpreterResolver 取得元パスごとにインタープリタを決めるもの
      */
     public YamlFileBuilder(InterpreterResolver interpreterResolver) {
         this.interpreterResolver = interpreterResolver;
@@ -64,8 +57,10 @@ public final class YamlFileBuilder {
      * @param yaml       YAML トップレベル Map
      * @param sectionKey セクションキー（例: {@code "setup_files"}）
      * @param groupId    整形済みグループ ID
-     * @param basePath   インタープリタ用ベースパス
+     * @param basePath   取得元パス
      * @return DataFile リスト
+     * @throws IllegalStateException エントリに {@code path} が無い場合、
+     *                               値がバックスラッシュと {@code r} の 2 文字を含む場合
      */
     public List<DataFile> buildDataFileList(Map<String, Object> yaml, String sectionKey,
                                             String groupId, String basePath) {
@@ -94,7 +89,10 @@ public final class YamlFileBuilder {
     }
 
     /**
-     * エントリの {@code directives:} マップを未加工で写し取る（YAML 順保持）。
+     * エントリの {@code directives:} を、インタープリタに通さずに写し取る（YAML の記述順を保つ）。
+     *
+     * @param entry エントリ
+     * @return ディレクティブの Map。{@code directives:} が無い場合は空の Map
      */
     static Map<String, String> mapDirectives(Map<String, Object> entry) {
         Map<String, String> directives = new LinkedHashMap<String, String>();
@@ -116,9 +114,10 @@ public final class YamlFileBuilder {
      *
      * @param file    ファイル
      * @param records 生のレコードレイアウト Map 群（YAML 順）
-     * @param interps 使用するインタープリタリスト
+     * @param interps インタープリタ
      * @param source  値の検査に失敗したときに例外メッセージへ出す出所
      *                （{@link YamlSection#rejectLiteralCr(String, String)} の {@code source} 引数）
+     * @throws IllegalStateException 値がバックスラッシュと {@code r} の 2 文字を含む場合
      */
     static void buildFragmentsForFile(DataFile file, List<Object> records,
                                       List<TestDataInterpreter> interps, String source) {
@@ -126,24 +125,18 @@ public final class YamlFileBuilder {
     }
 
     /**
-     * 受信メッセージ用にレコード群から {@link DataFileFragment} を組み立てる。
+     * メッセージ（値行に連番を付けないもの）用に、レコード群から {@link DataFileFragment} を組み立てる。
      *
-     * <p>長さ未指定フィールドを {@code "-"}（動的計算）として扱う。値行に連番は付与しない。
-     * {@code record_type} に特別な予約値はなく、{@code records} の全レコードがフラグメントになる。
-     * {@code record_type} の扱いは呼び出し元のセクションによって異なるため {@code keepRecordType} で指定する
-     * （{@code messages} は {@code false}、同期応答メッセージ送信の 4 セクションは {@code true}）。
-     * FW 制御ヘッダの扱いも呼び出し元のセクションによって異なり、{@code messages} では
-     * {@code fw_header:} マップから取得し、{@code expected_request_header_messages} 等では
-     * {@code fw_header:} を使わずヘッダ項目も {@code records} の {@code fields}／{@code rows} に記述する。
-     * いずれの場合も本メソッドは {@code records} を一様に扱う。</p>
+     * <p>長さを省略したフィールドは {@code "-"}（動的計算）とする。値行に連番は付けない。</p>
      *
      * @param file           ファイル
      * @param records        生のレコードレイアウト Map 群（YAML 順）
      * @param keepRecordType {@code record_type} の記載値をレコード種別として保持するか
      *                       （{@code false} の場合は記載値によらず {@code "default"}）
-     * @param interps        使用するインタープリタリスト
+     * @param interps        インタープリタ
      * @param source         値の検査に失敗したときに例外メッセージへ出す出所
      *                       （{@link YamlSection#rejectLiteralCr(String, String)} の {@code source} 引数）
+     * @throws IllegalStateException 値がバックスラッシュと {@code r} の 2 文字を含む場合
      */
     static void buildFragmentsForMessage(DataFile file, List<Object> records, boolean keepRecordType,
                                          List<TestDataInterpreter> interps, String source) {
@@ -151,27 +144,20 @@ public final class YamlFileBuilder {
     }
 
     /**
-     * 送信同期メッセージ用にレコード群から {@link DataFileFragment} を組み立てる。
+     * 同期応答メッセージ送信のメッセージ用に、レコード群から {@link DataFileFragment} を組み立てる。
      *
-     * <p>長さ未指定フィールドを {@code "-"}（動的計算）として扱う。
-     * {@code record_type} の扱いは呼び出し元のセクションによって異なるため {@code keepRecordType} で指定する
-     * （同期応答メッセージ送信の 4 セクションは {@code true}）。
-     * 各値行に連番（1 始まりの行インデックス）を {@link DataFileFragment#FIRST_FIELD_NO} として付与する。
-     * 送信同期メッセージは本体パーサ（{@code SendSyncMessageParser}）が値行先頭セルの連番を
-     * 値から切り離して {@code FIRST_FIELD_NO} に隔離して保持する。YAML には No 列が存在しないため、
-     * 同じ形の器を作れるよう YAML 経路でも連番を補う。
-     * この連番は電文の照合には使われない。消費側（{@code RequestTestingMessagingProvider}／
-     * {@code RequestTestingMessagingClient}）は突合前に {@code FIRST_FIELD_NO} を
-     * {@code remove()} し、期待電文と実電文はリストの位置（インデックス）で対応付ける。
-     * 取り出した連番は失敗時メッセージ（{@code test no=[...]}）にのみ使われる。</p>
+     * <p>長さを省略したフィールドは {@code "-"}（動的計算）とする。
+     * 本体の同期応答メッセージ送信のメッセージ（Excel 形式では値行の先頭のセルが連番）と同じ形にするため、
+     * 各値行に 1 始まりの連番を {@link DataFileFragment#FIRST_FIELD_NO} として付ける。</p>
      *
      * @param file           ファイル
      * @param records        生のレコードレイアウト Map 群（YAML 順）
      * @param keepRecordType {@code record_type} の記載値をレコード種別として保持するか
      *                       （{@code false} の場合は記載値によらず {@code "default"}）
-     * @param interps        使用するインタープリタリスト
+     * @param interps        インタープリタ
      * @param source         値の検査に失敗したときに例外メッセージへ出す出所
      *                       （{@link YamlSection#rejectLiteralCr(String, String)} の {@code source} 引数）
+     * @throws IllegalStateException 値がバックスラッシュと {@code r} の 2 文字を含む場合
      */
     static void buildFragmentsForSendSync(DataFile file, List<Object> records, boolean keepRecordType,
                                           List<TestDataInterpreter> interps, String source) {
@@ -187,13 +173,14 @@ public final class YamlFileBuilder {
      *                       {@code "-"}（動的計算）として扱う
      * @param keepRecordType true の場合 {@code record_type} の記載値をレコード種別として保持する
      *                       （未指定の場合のみ {@code "default"}）。false の場合は記載値によらず
-     *                       {@code "default"} になる（{@code messages} 経路）。
+     *                       {@code "default"} になる。
      * @param withId         true の場合、各値行に連番（1 始まりの行インデックス）を
-     *                       {@link DataFileFragment#FIRST_FIELD_NO} として付与する（送信同期メッセージのみ）。
-     *                       {@code withId=true} は {@code messaging=true} のときのみ有効。
-     * @param interps        使用するインタープリタリスト
+     *                       {@link DataFileFragment#FIRST_FIELD_NO} として付与する。
+     *                       {@code messaging} が true のときだけ指定すること。
+     * @param interps        インタープリタ
      * @param source         値の検査に失敗したときに例外メッセージへ出す出所
      *                       （{@link YamlSection#rejectLiteralCr(String, String)} の {@code source} 引数）
+     * @throws IllegalStateException 値がバックスラッシュと {@code r} の 2 文字を含む場合
      */
     private static void buildFragmentsInternal(DataFile file, List<Object> records,
                                                boolean messaging, boolean keepRecordType, boolean withId,
@@ -228,12 +215,11 @@ public final class YamlFileBuilder {
             fragment.setNames(names);
             fragment.setTypes(types);
 
-            // メッセージファイル（messaging=true）は常に固定長のため setLengths が必要。
-            // それ以外は length フィールドが 1 件以上ある場合のみ setLengths を呼ぶ。
+            // メッセージは常に固定長のため、長さを設定する。
+            // それ以外は length フィールドが 1 件以上ある場合だけ設定する。
             if (messaging || hasLength) {
                 List<String> cleanedLengths = new ArrayList<String>(lengths.size());
                 for (String l : lengths) {
-                    // messaging=true（メッセージ）の場合 length 未指定フィールドを "-"（動的計算）として扱う。
                     cleanedLengths.add(l != null ? l : (messaging ? "-" : ""));
                 }
                 fragment.setLengths(cleanedLengths);
@@ -241,8 +227,7 @@ public final class YamlFileBuilder {
 
             int rowNo = 1;
             for (Object rowObj : getList(record, FIELD_ROWS)) {
-                // SnakeYAML Engine では rows: の各要素は通常 List だが、外部入力（YAML ファイル）にマッピングや null が
-                // 混入した場合への防御的ガード。Java 言語仕様上この分岐は通常到達不能だが、堅牢性のために残す。
+                // スキーマの検証で rows の要素は配列に限られるが、直後の無検査のキャストを守るため残す
                 if (!(rowObj instanceof List)) {
                     continue;
                 }
@@ -252,15 +237,9 @@ public final class YamlFileBuilder {
                 for (Object cell : rowList) {
                     rowValues.add(interpret(objectToString(cell), interps, source));
                 }
-                // 本体（DataFileParser#onReadLine）と同じく、解釈後・値の追加前に末尾の空要素
-                // （null または空文字）を取り除く。順序は interpret → trimTail → addValue である。
-                // 末尾のフィールドに null と記述した場合に "" になり、後ろに値のあるフィールドがあれば
-                // null のまま保持されるのは、この trim と DataFileFragment#addValue
-                // （フィールド名称の数だけ "" で埋める）の組み合わせによる。規則を手写しせず
-                // 本体の実装（NablarchTestUtils#trimTailCopy）をそのまま使う。
+                // 本体と同じ規則にするため、インタープリタに通した後で、本体と同じ方法で末尾の空要素を取り除く
                 List<String> trimmedValues = NablarchTestUtils.trimTailCopy(rowValues);
                 if (withId) {
-                    // 送信同期メッセージ：値行先頭の連番（本体は値行先頭セル）を 1 始まりの行インデックスで補う。
                     fragment.addValueWithId(trimmedValues, String.valueOf(rowNo));
                 } else {
                     fragment.addValue(trimmedValues);
@@ -275,9 +254,10 @@ public final class YamlFileBuilder {
      *
      * @param file       ファイル
      * @param directives ディレクティブ Map（YAML 記述順）
-     * @param interps    使用するインタープリタリスト
+     * @param interps    インタープリタ
      * @param source     値の検査に失敗したときに例外メッセージへ出す出所
      *                   （{@link YamlSection#rejectLiteralCr(String, String)} の {@code source} 引数）
+     * @throws IllegalStateException 値がバックスラッシュと {@code r} の 2 文字を含む場合
      */
     static void applyDirectives(DataFile file, Map<String, String> directives,
                                 List<TestDataInterpreter> interps, String source) {

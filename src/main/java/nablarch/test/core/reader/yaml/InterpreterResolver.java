@@ -7,40 +7,30 @@ import nablarch.test.core.util.interpreter.BinaryFileInterpreter;
 import nablarch.test.core.util.interpreter.TestDataInterpreter;
 
 /**
- * ビルダ（{@link YamlTableDataBuilder}／{@link YamlFileBuilder}／{@link YamlMessageBuilder}）が
- * 値加工（{@code interpret}）に用いるインタープリタチェーンを、取得元パス（basePath）ごとに解決する戦略。
+ * ビルダが値をインタープリタに通すときに使うインタープリタを、取得元パス（basePath）ごとに決める。
  *
  * <p>
  * {@link BinaryFileInterpreter} は取得元パスに依存する（{@code ${binaryFile:相対パス}} を basePath
- * 起点で解決する）ため、ビルダ生成時には積めず読み込みごとに先頭へ積む必要がある。この「どのインタープリタを
- * 積むか」は<b>呼び出し側の責務</b>である（本体 {@code BasicTestDataParser} も get* ごとに動的に積む）。
- * ビルダ自身はインタープリタ方針を知らず、与えられたチェーンで値を加工するだけにする（責務分離）。
+ * 起点で解決する）ため、ビルダを作るときには決められず、読み込みごとに決める必要がある。
  * </p>
- *
- * <ul>
- * <li>実行時（{@link nablarch.test.core.reader.YamlTestDataParser}）は {@link #withBinaryFile} を用い、
- *     設定済みインタープリタの先頭に basePath 付き {@link BinaryFileInterpreter} を積む。</li>
- * <li>変換ツールの読み込みは {@link #raw} を用い、
- *     インタープリタを一切積まない＝IN 値を記法のまま（{@code ${binaryFile:...}} も未解決のまま）取り出す。</li>
- * </ul>
  *
  * @author kiyobot
  */
 public interface InterpreterResolver {
 
     /**
-     * 指定した取得元パスに対するインタープリタチェーンを返す。
+     * 指定した取得元パスに対するインタープリタを返す。
      *
      * @param basePath 取得元パス（{@code ${binaryFile:...}} の相対解決起点）
-     * @return インタープリタチェーン
+     * @return インタープリタ
      */
     List<TestDataInterpreter> resolve(String basePath);
 
     /**
-     * 実行時用。設定済みインタープリタの先頭に basePath 付き {@link BinaryFileInterpreter} を積んで返す。
+     * 取得元パスごとに、設定したインタープリタの先頭へ {@link BinaryFileInterpreter} を積むリゾルバを返す。
      *
-     * @param base 設定済みインタープリタ（{@code null} 可）
-     * @return basePath ごとに {@link BinaryFileInterpreter} を先頭へ積むリゾルバ
+     * @param base 設定したインタープリタ（{@code null} 可。{@code null} の場合は空として扱う）
+     * @return 取得元パスごとに {@link BinaryFileInterpreter} を先頭へ積むリゾルバ
      */
     static InterpreterResolver withBinaryFile(List<TestDataInterpreter> base) {
         return basePath -> YamlSection.addBinaryFileInterpreter(basePath, base);

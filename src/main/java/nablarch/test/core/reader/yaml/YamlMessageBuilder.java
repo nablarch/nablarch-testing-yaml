@@ -29,33 +29,19 @@ import static nablarch.test.core.reader.yaml.YamlSection.toStr;
 
 /**
  * YAML のメッセージ系セクション（{@code messages}／{@code expected_request_*_messages}／
- * {@code response_*_messages}）から、本体の器（{@link MessagePool}）を直接組み立てるビルダ。
+ * {@code response_*_messages}）から、本体のオブジェクト（{@link MessagePool}）を直接組み立てるビルダ。
  *
  * <p>
- * 本文レコード・データ行・ディレクティブの組み立ては {@link YamlFileBuilder} の処理を再利用する
- * （重複ゼロ）。FW 制御ヘッダ（{@code fw_header:}）は「マップであること」「キーが
- * {@code reader.fwHeaderfields} の名前であること」の検証と、値をインタープリタに通す処理
- * （本文と同じく、Excel 形式と同じ特殊記法を使える）を、
- * <b>実際に読み出すメッセージに対してのみ遅延実行</b>する（同一ファイル内の誤記エントリが他エントリの
- * 読み出しを巻き添えにしない挙動）。
- * ただしこの「巻き添えにしない」範囲は本クラスが行う処理に限られる。値の型は
- * スキーマ（{@code $defs.fw_header} の {@code additionalProperties: {"type":"string"}}）が検査するため、
- * どれか 1 エントリの {@code fw_header:} の値がクォートなしの数値・真偽値であれば
- * {@code YamlLoader.load} がファイル全体をロード時に落とす。
+ * FW 制御ヘッダ（{@code fw_header:}）の検証と、値をインタープリタに通す処理は、実際に読み出すメッセージに
+ * ついてだけ行う。同じファイルの別のエントリの誤りで、読み出しが失敗しないようにするためである
+ * （スキーマに違反する誤りは、ファイルを読み込む時点でエラーになる）。
  * </p>
  *
  * <p>
- * 集合外のキーを例外にする点は本体と意図的に異なる。本体 {@code MessageParser} は
- * {@code processDirectives} が集合外の名前に対して {@code false} を返すため、エラーにせず黙って本文側
- * （フィールド名称行）として扱う。これに対し YAML 形式では {@code fw_header:} が本文（{@code records:}）と
- * 分離した専用ブロックであり未知キーが他の意味を持ち得ないため、例外とする。
- * </p>
- *
- * <p>
- * まとめると、Excel 形式では {@code reader.fwHeaderfields} にもディレクティブ名にも無い名前の行が
- * フィールド名称行として読み込まれるのに対し、YAML 形式では {@code fw_header:} に書けるキーが
- * {@code reader.fwHeaderfields} の名前（省略時は {@code requestId}・{@code userId}・{@code resendFlag}・
- * {@code resultCode}）だけに限られ、それ以外のキーはエラーになる。
+ * 許可するキー（{@code reader.fwHeaderfields} の名前）以外のキーを例外にする点は、本体と意図的に異なる。
+ * 本体の {@code MessageParser} は、許可するキー以外の名前の行を、エラーにせず本文のフィールド名の行として扱う。
+ * これに対し YAML 形式では、{@code fw_header:} は本文（{@code records:}）と分かれた専用の項目であり、
+ * 許可するキー以外のキーが別の意味を持つことは無いため、例外とする。
  * </p>
  *
  * @author kiyotis
@@ -67,18 +53,17 @@ public final class YamlMessageBuilder {
 
     /**
      * {@code reader.fwHeaderfields} 省略時の FW 制御ヘッダの項目名（本体 {@code MessageParser} と同じ）。
-     *
-     * <p>書き換えられないよう不変の {@link Set} で保持する。</p>
      */
     private static final Set<String> DEFAULT_FW_HEADER_FIELDS = Collections.unmodifiableSet(
             NablarchTestUtils.asSet("requestId", "userId", "resendFlag", "resultCode"));
 
+    /** 取得元パスごとにインタープリタを決めるもの */
     private final InterpreterResolver interpreterResolver;
 
     /**
      * コンストラクタ。
      *
-     * @param interpreterResolver basePath ごとに値加工インタープリタチェーンを解決する戦略
+     * @param interpreterResolver 取得元パスごとにインタープリタを決めるもの
      */
     public YamlMessageBuilder(InterpreterResolver interpreterResolver) {
         this.interpreterResolver = interpreterResolver;
@@ -90,9 +75,12 @@ public final class YamlMessageBuilder {
      * @param yaml        YAML トップレベル Map
      * @param sectionKey  セクションキー（例: {@code "messages"}）
      * @param id          メッセージ ID
-     * @param useFwHeader {@code fw_header:} を使用するか（{@code messages} 経路のみ true。その他は空 Map）
-     * @param basePath    インタープリタ用ベースパス
+     * @param useFwHeader {@code true} の場合、{@code fw_header:} を FW 制御ヘッダとして読む。
+     *                    {@code false} の場合、FW 制御ヘッダは空の Map
+     * @param basePath    取得元パス
      * @return {@link MessagePool}（実体は {@link RequestTestingMessagePool}）、または存在しない場合 null
+     * @throws IllegalStateException {@code fw_header:} がマップでない場合、許可されていないキーがある場合、
+     *                               値やキーがバックスラッシュと {@code r} の 2 文字を含む場合
      */
     public MessagePool buildMessagePool(Map<String, Object> yaml, String sectionKey, String id,
                                         boolean useFwHeader, String basePath) {
@@ -101,7 +89,7 @@ public final class YamlMessageBuilder {
     }
 
     /**
-     * メッセージ系セクションから指定 ID の本文（固定長ファイルの器）と FW 制御ヘッダを組み立てる。
+     * メッセージ系セクションから指定 ID の本文（固定長ファイル）と FW 制御ヘッダを組み立てる。
      *
      * <p>
      * {@link #buildMessagePool} が {@link RequestTestingMessagePool} へ包む前の生の構成要素を返す。
@@ -112,9 +100,12 @@ public final class YamlMessageBuilder {
      * @param yaml        YAML トップレベル Map
      * @param sectionKey  セクションキー（例: {@code "messages"}）
      * @param id          メッセージ ID
-     * @param useFwHeader {@code fw_header:} を使用するか（{@code messages} 経路のみ true。その他は空 Map）
-     * @param basePath    インタープリタ用ベースパス
+     * @param useFwHeader {@code true} の場合、{@code fw_header:} を FW 制御ヘッダとして読む。
+     *                    {@code false} の場合、FW 制御ヘッダは空の Map
+     * @param basePath    取得元パス
      * @return 本文と FW 制御ヘッダ、または存在しない場合 null
+     * @throws IllegalStateException {@code fw_header:} がマップでない場合、許可されていないキーがある場合、
+     *                               値やキーがバックスラッシュと {@code r} の 2 文字を含む場合
      */
     public MessageContent buildMessageContent(Map<String, Object> yaml, String sectionKey, String id,
                                               boolean useFwHeader, String basePath) {
@@ -139,13 +130,15 @@ public final class YamlMessageBuilder {
     }
 
     /**
-     * メッセージ系セクションから指定グループの SendSync 用メッセージリストを組み立てる。
+     * メッセージ系セクションから、指定したグループの同期応答メッセージ送信のメッセージのリストを組み立てる。
      *
      * @param yaml       YAML トップレベル Map
      * @param sectionKey セクションキー
      * @param groupId    グループ ID（整形済み形式 {@code "[xxx]"} または {@code ""}）
-     * @param basePath   インタープリタ用ベースパス
-     * @return {@link RequestTestingMessagePool} リスト、または存在しない場合 null
+     * @param basePath   取得元パス
+     * @return {@link RequestTestingMessagePool} リスト。該当するメッセージが 1 件も無い場合は null
+     *         （本体の Excel 形式と同じ）
+     * @throws IllegalStateException 値がバックスラッシュと {@code r} の 2 文字を含む場合
      */
     public List<RequestTestingMessagePool> buildSendSyncList(Map<String, Object> yaml, String sectionKey,
                                                              String groupId, String basePath) {
@@ -186,8 +179,9 @@ public final class YamlMessageBuilder {
      * @param yaml       YAML トップレベル Map
      * @param sectionKey セクションキー
      * @param groupId    グループ ID（生値で一致比較する）
-     * @param basePath   インタープリタ用ベースパス
-     * @return 本文（固定長ファイルの器）リスト（記述順。対象が無ければ空）
+     * @param basePath   取得元パス
+     * @return 本文（固定長ファイル）リスト（記述順。対象が無ければ空）
+     * @throws IllegalStateException 値がバックスラッシュと {@code r} の 2 文字を含む場合
      */
     public List<FixedLengthFile> buildSendSyncBodies(Map<String, Object> yaml, String sectionKey,
                                                      String groupId, String basePath) {
@@ -207,36 +201,36 @@ public final class YamlMessageBuilder {
     }
 
     /**
-     * SendSync 用の本文（{@link MockMessages}）を 1 エントリ分組み立てる。
+     * 同期応答メッセージ送信の本文（{@link MockMessages}）を 1 エントリ分組み立てる。
      *
      * @param id             エントリの id（{@code null} 可。{@code null} の場合 path は空文字）
      * @param map            エントリ Map
      * @param keepRecordType {@code record_type} の記載値をレコード種別として保持するか
-     * @param interps        使用するインタープリタリスト
+     * @param interps        インタープリタ
      * @param source         値の検査に失敗したときに例外メッセージへ出す出所
      *                       （{@link YamlSection#rejectLiteralCr(String, String)} の {@code source} 引数）
-     * @return 本文の器
+     * @return 本文
+     * @throws IllegalStateException 値がバックスラッシュと {@code r} の 2 文字を含む場合
      */
     private static MockMessages buildSendSyncFile(String id, Map<String, Object> map, boolean keepRecordType,
                                                   List<TestDataInterpreter> interps, String source) {
         MockMessages file = new MockMessages(id != null ? id : "");
-        // 送信同期メッセージは本体パーサが値行先頭の No 列を FIRST_FIELD_NO に隔離するため、
-        // YAML 経路でも同じ形の器になるよう withId=true で連番を補う
-        // （連番は照合には使われず、失敗時メッセージの test no=[...] にのみ使われる）。
         return buildSendSyncBodyFile(file, map, keepRecordType, interps, source);
     }
 
     /**
-     * 受信メッセージ用の本文ファイルにディレクティブとレコードレイアウト（{@code records} 全件）を組み立てて返す。
+     * メッセージ（値行に連番を付けないもの）用の本文ファイルに、ディレクティブとレコードレイアウト
+     * （{@code records} 全件）を組み立てて返す。
      *
      * @param file           本文ファイル（{@link FixedLengthFile}）
      * @param map            エントリ Map
      * @param keepRecordType {@code record_type} の記載値をレコード種別として保持するか
-     * @param interps        使用するインタープリタリスト
+     * @param interps        インタープリタ
      * @param source         値の検査に失敗したときに例外メッセージへ出す出所
      *                       （{@link YamlSection#rejectLiteralCr(String, String)} の {@code source} 引数）
      * @param <T>            本文ファイルの具体型
      * @return 組み立て済みの本文ファイル（引数と同一インスタンス）
+     * @throws IllegalStateException 値がバックスラッシュと {@code r} の 2 文字を含む場合
      */
     private static <T extends FixedLengthFile> T buildMessageBodyFile(T file, Map<String, Object> map,
                                                                        boolean keepRecordType,
@@ -249,18 +243,19 @@ public final class YamlMessageBuilder {
     }
 
     /**
-     * 送信同期メッセージ用の本文ファイルにディレクティブとレコードレイアウト（{@code records} 全件）を組み立てて返す。
+     * 同期応答メッセージ送信の本文ファイルに、ディレクティブとレコードレイアウト（{@code records} 全件）を組み立てて返す。
      *
      * <p>値行に連番（FIRST_FIELD_NO）を付与する。</p>
      *
      * @param file           本文ファイル（{@link MockMessages}）
      * @param map            エントリ Map
      * @param keepRecordType {@code record_type} の記載値をレコード種別として保持するか
-     * @param interps        使用するインタープリタリスト
+     * @param interps        インタープリタ
      * @param source         値の検査に失敗したときに例外メッセージへ出す出所
      *                       （{@link YamlSection#rejectLiteralCr(String, String)} の {@code source} 引数）
      * @param <T>            本文ファイルの具体型
      * @return 組み立て済みの本文ファイル（引数と同一インスタンス）
+     * @throws IllegalStateException 値がバックスラッシュと {@code r} の 2 文字を含む場合
      */
     private static <T extends FixedLengthFile> T buildSendSyncBodyFile(T file, Map<String, Object> map,
                                                                         boolean keepRecordType,
@@ -273,37 +268,30 @@ public final class YamlMessageBuilder {
     }
 
     /**
-     * 生の {@code fw_header} 値を検証し、{@code Map<String,String>} へ変換する（{@code messages} 経路のみ呼ばれる）。
+     * 生の {@code fw_header} 値を検証し、{@code Map<String,String>} へ変換する。
      *
      * <p>
-     * 値は {@link YamlSection#interpret(String, List, String)} でインタープリタに通す。
-     * Excel 形式（本体の {@code MessageParser}）も FW 制御ヘッダの値をインタープリタに通すため、
-     * 特殊記法（{@code ${半角数字,10}} など）を同じく使える。キーはディレクティブのキーと同じくインタープリタに通さず、
-     * {@code reader.fwHeaderfields} の名前と完全一致で照合する。Excel 形式はキーのセルもインタープリタに通すが、
-     * 既定のキーの名前（{@code requestId} など）は特殊記法を含まないため、結果は同じになる
-     * （{@code reader.fwHeaderfields} に特殊記法を含む名前を設定することは想定しない）。
-     * インタープリタで変わるキー（名前の前後にクォートの文字を含むものなど）を書いた場合は、YAML 形式では許可されないキーとして
-     * 例外になり、黙って結果が変わることはない。マップ以外が指定された場合、および
-     * {@code fwHeaderFields()} に無いキーが記載された場合は出所付きで
-     * {@link IllegalStateException} を投げる。
+     * 値はインタープリタに通す。Excel 形式（本体の {@code MessageParser}）も FW 制御ヘッダの値を
+     * インタープリタに通すため、特殊記法（{@code ${半角数字,10}} など）を同じく使える。
+     * キーはディレクティブのキーと同じくインタープリタに通さず、{@code reader.fwHeaderfields} の名前と
+     * 完全一致で照合する。Excel 形式はキーのセルもインタープリタに通すが、既定のキーの名前（{@code requestId} など）は
+     * 特殊記法を含まないため、結果は同じになる（{@code reader.fwHeaderfields} に特殊記法を含む名前を設定することは
+     * 想定しない）。インタープリタで変わるキー（名前の前後にクォートの文字を含むものなど）を書いた場合は、
+     * 許可されないキーとして例外になり、黙って結果が変わることはない。
      * </p>
      *
      * <p>
-     * キーはインタープリタに通さないため {@link YamlSection#interpret(String, List, String)} の検査に載らない。
-     * キーには {@code YamlSection#rejectLiteralCr} を直接呼び、
-     * バックスラッシュと {@code r} の 2 文字を含むキーを、他の経路と同じく拒否する
-     * （値は {@link YamlSection#interpret(String, List, String)} の中で検査される）。
-     * </p>
-     *
-     * <p>
-     * キーまで確かめるのは、{@code fw_header:} のキーだけは、スキーマ（任意のキーを許す）でも
-     * 許可するキーの名前（{@code reader.fwHeaderfields} で変えられる）でも止められないためである。
+     * キーにも、バックスラッシュと {@code r} の 2 文字が含まれないことを確かめる。{@code fw_header:} のキーは、
+     * スキーマが任意のキーを許し、許可するキーの名前も {@code reader.fwHeaderfields} で変えられるため、
+     * ほかでは止められないからである。
      * </p>
      *
      * @param fwHeaderObj 生の fw_header 値（マップ／その他／null）
-     * @param interps     値に適用するインタープリタチェーン
+     * @param interps     値に適用するインタープリタ
      * @param source      出所（例外メッセージ用。{@code "messages entry id='req001'"} の形）
      * @return FW 制御ヘッダ Map（省略時・null 時は空 Map）
+     * @throws IllegalStateException {@code fw_header} がマップでない場合、許可されていないキーがある場合、
+     *                               キーや値がバックスラッシュと {@code r} の 2 文字を含む場合
      */
     private Map<String, String> convertFwHeader(Object fwHeaderObj, List<TestDataInterpreter> interps,
                                                 String source) {
@@ -319,12 +307,8 @@ public final class YamlMessageBuilder {
         Map<String, String> fwHeader = new LinkedHashMap<String, String>();
         for (Map.Entry<?, ?> kv : ((Map<?, ?>) fwHeaderObj).entrySet()) {
             String key = objectToString(kv.getKey());
-            // キーの検査は許可キー判定より前に置く。この 2 文字を含むキーは既定の許可キー
-            // （requestId・userId・resendFlag・resultCode）に一致しえないため、後ろに置くと
-            // 既定設定では到達せず「has unknown key」になってしまう。
-            // reader.fwHeaderfields は空白トリムなしで分割されるため（fwHeaderFields() 参照）、
-            // 設定次第ではこの 2 文字を含む名前も許可キーになりうる。その設定では後ろに置くと
-            // 検査を素通りするので、いずれにせよ前に置く必要がある。
+            // 許可するキーの判定より前に確かめる（後にすると、この 2 文字を含む名前を許可した設定では
+            // 確かめずに通り抜けるため）
             YamlSection.rejectLiteralCr(key, source);
             if (!allowedFields.contains(key)) {
                 throw new IllegalStateException(
@@ -340,13 +324,8 @@ public final class YamlMessageBuilder {
      * 例外メッセージ用に、許可される FW 制御ヘッダの項目名を辞書順・クォート付きで整形する。
      *
      * <p>
-     * {@code reader.fwHeaderfields} はカンマで分割されるだけで前後の空白は取り除かれないため
-     * （{@link #fwHeaderFields()} 参照）、{@code "customField, requestId"} のようにカンマの後へ空白を書いた
-     * 設定では項目名が {@code " requestId"} になる。この設定を {@link Set#toString()} でそのまま埋めると
-     * {@code [ requestId, customField]} となり、名前の先頭の空白が {@code [} や区切りの {@code ", "} の空白と
-     * 地続きで見分けにくい。この設定ミスをした利用者が原因に気づけるよう、各名前を {@code '} で囲んで
-     * {@code [' requestId', 'customField']} と出す。辞書順（{@link TreeSet}）にするのはメッセージを
-     * 決定的にするためである。
+     * {@code reader.fwHeaderfields} は前後の空白を取り除かずに分割するため、名前の前後の空白が見分けられるよう、
+     * 各名前を {@code '} で囲む。メッセージが毎回同じになるよう、辞書順にする。
      * </p>
      *
      * @param allowedFields 許可される項目名の集合
@@ -372,18 +351,10 @@ public final class YamlMessageBuilder {
      * 返す。本体 {@code MessageParser} と同じキー・同じ既定値・同じ分割（{@link NablarchTestUtils#makeArray}）である。
      * </p>
      * <p>
-     * 本体は読み込み単位ごとに生成される {@code MessageParser} のフィールド初期化で 1 回だけ集合を作るが、
-     * 本クラスは {@code SystemRepository} に登録される {@code YamlTestDataParser} が保持し続けるため、
-     * 設定の変更を取りこぼさないよう呼び出しのたびに引く。
-     * </p>
-     * <p>
-     * 戻り値は両分岐とも不変（{@link Collections#unmodifiableSet}）である。未設定分岐が返すのは
-     * {@code static final} の {@link #DEFAULT_FW_HEADER_FIELDS} そのものであり、包まなければ呼び出し側の
-     * 書き換えが以後すべての電文の許可集合を壊し得た。設定あり分岐は毎回新しい集合を作るためその危険は無いが、
-     * 分岐で契約が変わらないよう揃えて包んでいる。
+     * 本クラスはパーサが保持し続けるため、設定の変更を取りこぼさないよう、呼び出しのたびに設定から取得する。
      * </p>
      *
-     * @return FW 制御ヘッダの項目名の集合（不変。設定あり・なしのどちらの分岐でも書き換えられない）
+     * @return FW 制御ヘッダの項目名の集合（変更できない）
      */
     private static Set<String> fwHeaderFields() {
         String configured = SystemRepository.getString(FW_HEADER_KEY);

@@ -26,16 +26,13 @@ import java.util.Map;
  * YAML 形式のテストデータを読み込むパーサ。
  *
  * <p>
- * {@link BasicTestDataParser} を継承し、各 getter を YAML ファイルから直接構築するようオーバーライドする。
- * {@link YamlLoader#load} が返す順序保持 Map を、データ種別ごとのビルダ
- * （{@link YamlTableDataBuilder}／{@link YamlFileBuilder}／{@link YamlMessageBuilder}）が走査し、
- * 構造の写し取りと値加工（特殊記法の解釈・デフォルト値補完・メッセージ長の {@code -} 注入等）を行って
- * 本体の器（{@link TableData}／{@link DataFile}／{@link MessagePool}）を直接組み立てる。
+ * {@link BasicTestDataParser} を継承し、YAML 形式のテストデータから、本体と同じ
+ * {@link TableData}・{@link DataFile}・{@link MessagePool} を組み立てる。
  * </p>
  * <p>
- * {@link TestDataReader} は使用しない（{@link #setTestDataReader} は何もしない）。
+ * {@link TestDataReader} は使用しない（{@link #setTestDataReader} で設定された値は無視する）。
  * {@link TestDataReader#readLine()} は 1 行を {@code List<String>} で返す行ベースの抽象であり、
- * YAML の入れ子構造を表現できないため、行を経由せず器を直接組み立てる。
+ * YAML の入れ子構造を表現できないため、行を経由せず {@link TableData} などを直接組み立てる。
  * </p>
  * <p>
  * 本体の {@link BasicTestDataParser} と同じパッケージに置くのは、グループ ID を整形する
@@ -46,18 +43,28 @@ import java.util.Map;
  */
 public class YamlTestDataParser extends BasicTestDataParser {
 
+    /** ロガー */
     private static final Logger LOGGER = LoggerManager.get(YamlTestDataParser.class);
 
+    /** データベース情報 */
     private DbInfo dbInfo;
+
+    /** データベースのデフォルト値 */
     private DefaultValues defaultValues = new BasicDefaultValues();
+
+    /** インタープリタ */
     private List<TestDataInterpreter> interpreters;
 
-    /** データ種別ごとのビルダ（dbInfo・defaultValues・interpreters 設定時に再構築する）。 */
+    /** テーブル系のデータのビルダ */
     private YamlTableDataBuilder tableBuilder;
+
+    /** ファイル系のデータのビルダ */
     private YamlFileBuilder fileBuilder;
+
+    /** メッセージ系のデータのビルダ */
     private YamlMessageBuilder messageBuilder;
 
-    /** デフォルトコンストラクタ。ビルダをデフォルト設定で初期化する。 */
+    /** コンストラクタ。 */
     public YamlTestDataParser() {
         rebuildBuilders();
     }
@@ -66,10 +73,7 @@ public class YamlTestDataParser extends BasicTestDataParser {
      * {@inheritDoc}
      *
      * <p>
-     * {@code YamlTestDataParser} は {@link TestDataReader} を使用しない。
-     * YAML ファイルはファイルシステムから直接ロードするため、このメソッドは何もしない。
-     * Nablarch DI で同名コンポーネントを上書きした場合、親定義の {@code testDataReader} プロパティが
-     * 引き継がれてこのメソッドが呼ばれることがあるが、無視して問題ない。
+     * {@link TestDataReader} を使わないため、設定された値は無視する。
      * </p>
      */
     @Override
@@ -105,11 +109,11 @@ public class YamlTestDataParser extends BasicTestDataParser {
      * {@inheritDoc}
      *
      * <p>
-     * 判定単位は入れ物である。YAML 形式の入れ物は {@code <basePath>/<入れ物名>} ディレクトリであり
-     * （Excel 形式の {@code <basePath>/<入れ物名>.xls} に相当する）、
-     * 入れ物内の読み込み単位（{@code <入れ物名>/<読み込み単位名>.yaml}）の有無は見ない。
-     * 入れ物名は resourceName の最後の {@code "/"} より前の部分とし、
-     * resourceName に {@code "/"} が含まれない場合は resourceName 全体を入れ物名として扱う。
+     * YAML 形式のデータコンテナは {@code <basePath>/<名前>} ディレクトリである
+     * （Excel 形式の {@code <basePath>/<名前>.xls} に相当する）。
+     * 名前は resourceName の最後の {@code "/"} より前の部分とし、
+     * resourceName に {@code "/"} が含まれない場合は resourceName 全体を名前とする。
+     * データコンテナ内のデータセクション（{@code <名前>/<シート名>.yaml}）が存在するかは判定しない。
      * </p>
      */
     @Override
@@ -121,11 +125,11 @@ public class YamlTestDataParser extends BasicTestDataParser {
      * 指定されたパスとリソース名に該当するデータセクションが存在するか判定する。
      *
      * <p>
-     * YAML 形式のデータセクションは、読み込み単位の YAML ファイル（{@code <basePath>/<resourceName>.yaml}）である。
+     * YAML 形式のデータセクションは、YAML ファイル（{@code <basePath>/<resourceName>.yaml}）である。
      * 通常ファイルとして存在するかを判定する。拡張子が {@code .yaml} 以外のファイルは、存在しないものとして扱う。
      * </p>
      *
-     * @param basePath パス
+     * @param basePath 取得元パス
      * @param resourceName リソース名
      * @return YAML ファイルが通常ファイルとして存在する場合、真
      */
@@ -138,7 +142,7 @@ public class YamlTestDataParser extends BasicTestDataParser {
      * {@inheritDoc}
      *
      * <p>
-     * 読み込み単位の YAML ファイル（{@code <path>/<resourceName>.yaml}）が存在しない場合は、
+     * データセクション（{@code <path>/<resourceName>.yaml}）が存在しない場合は、
      * 例外を送出せず空リストを返す（準備データが不要なテストで空ファイルを用意させないため）。
      * </p>
      */
@@ -216,6 +220,7 @@ public class YamlTestDataParser extends BasicTestDataParser {
         return messageBuilder.buildSendSyncList(yaml, sectionKey, id, path);
     }
 
+    /** 今の設定で、ビルダを作り直す。 */
     private void rebuildBuilders() {
         InterpreterResolver resolver = InterpreterResolver.withBinaryFile(interpreters);
         tableBuilder = new YamlTableDataBuilder(dbInfo, defaultValues, resolver);

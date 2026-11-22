@@ -22,36 +22,34 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * YAML ファイルのロードとキャッシュ管理。
+ * YAML 形式のテストデータのファイルを読み込み、スキーマで検証する。
+ * 読み込んだ結果をキャッシュする読み方（{@link #load}）と、キャッシュしない読み方（{@link #loadWithoutCache}）がある。
  *
  * <p>
- * {@code nablarch.test.core.reader.yaml} パッケージ内のビルダ（{@code Yaml*Builder}）・
- * {@link nablarch.test.core.reader.YamlTestDataParser} から使用する。
- * </p>
- *
- * <p>
- * SnakeYAML Engine 3.x の {@link Load} を使用する。
- * デフォルトの Core Schema（YAML 1.2）が適用されるため、{@code no}/{@code yes}/{@code on}/{@code off} は
- * 文字列として扱われる（YAML 1.1 の Boolean 変換は行われない）。
- * 重複キーは {@link IllegalStateException} をスローする。
+ * YAML 1.2 として読む（{@code no}・{@code yes}・{@code on}・{@code off} は文字列になる）。重複キーはエラーにする。
  * </p>
  *
  * @author kiyotis
  */
 public final class YamlLoader {
 
+    /** YAML ファイルの拡張子 */
     private static final String YAML_EXTENSION = ".yaml";
 
+    /** スキーマのクラスパス上の位置 */
     private static final String SCHEMA_RESOURCE_PATH = "nablarch/test/ntf-testdata-yaml-schema.json";
 
-    /** 既存の {@link nablarch.test.core.reader.TableDataParser} 等のキャッシュサイズに合わせた値。 */
+    /** キャッシュする YAML ファイルの最大数（本体の {@link nablarch.test.core.reader.TableDataParser} などのキャッシュと同じ） */
     private static final int YAML_CACHE_MAX_SIZE = 8;
 
     /** YAML キャッシュ（filePath → 解析済み Map）。アクセス順 LRU で最大 {@value #YAML_CACHE_MAX_SIZE} エントリを保持する。 */
     private static final Map<String, Map<String, Object>> YAML_CACHE =
             NablarchTestUtils.createLRUMap(YAML_CACHE_MAX_SIZE);
 
+    /** スキーマで検証するために、読み込んだ YAML を JSON に変換する */
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
+
+    /** スキーマ */
     private static final JsonSchema JSON_SCHEMA;
 
     // スキーマは本モジュールの jar に同梱するリソースであり、通常の実行環境ではクラスパスから欠落しない。
@@ -69,14 +67,14 @@ public final class YamlLoader {
         }
     }
 
+    /** インスタンスを作らない。 */
     private YamlLoader() {
     }
 
     /**
-     * basePath と resourceName を "/" 1 つで連結してファイルパスを組み立てる。
-     * basePath が末尾 "/" 付きの場合は余分な "/" を追加しない。
+     * basePath と resourceName から、YAML ファイルのパス（拡張子を含む）を組み立てる。
      *
-     * @param basePath     ベースディレクトリパス
+     * @param basePath     取得元パス
      * @param resourceName リソース名（拡張子なし）
      * @return ファイルパス文字列
      */
@@ -85,16 +83,16 @@ public final class YamlLoader {
     }
 
     /**
-     * 入れ物（テストデータをまとめるディレクトリ）のパスを組み立てる。
+     * データコンテナ（テストデータをまとめるディレクトリ）のパスを組み立てる。
      *
      * <p>
-     * 入れ物名は resourceName の最後の {@code "/"} より前の部分とする。
-     * resourceName に {@code "/"} が含まれない場合は resourceName 全体を入れ物名として扱う。
+     * データコンテナの名前は resourceName の最後の {@code "/"} より前の部分とする。
+     * resourceName に {@code "/"} が含まれない場合は resourceName 全体を名前とする。
      * </p>
      *
-     * @param basePath     ベースディレクトリパス
+     * @param basePath     取得元パス
      * @param resourceName リソース名（拡張子なし）
-     * @return 入れ物ディレクトリのパス文字列
+     * @return データコンテナのディレクトリのパス
      */
     private static String buildContainerPath(String basePath, String resourceName) {
         int index = resourceName.lastIndexOf('/');
@@ -106,7 +104,7 @@ public final class YamlLoader {
      * basePath と名前を "/" 1 つで連結する。
      * basePath が末尾 "/" 付きの場合は余分な "/" を追加しない。
      *
-     * @param basePath ベースディレクトリパス
+     * @param basePath 取得元パス
      * @param name     連結する名前
      * @return 連結したパス文字列
      */
@@ -136,13 +134,13 @@ public final class YamlLoader {
     }
 
     /**
-     * 指定した YAML ファイルをロードし、トップレベルの Map を返す。
-     * 同一ファイルパスは LRU キャッシュから返す。
+     * 指定した YAML ファイルを読み込み、トップレベルの Map を返す。
+     * 同じファイルのパスで読み込み済みの場合は、キャッシュから返す。
      *
-     * @param basePath     ベースディレクトリパス
+     * @param basePath     取得元パス
      * @param resourceName リソース名（拡張子なし）
      * @return YAML トップレベル Map（キー: セクション名、値: セクションデータ）
-     * @throws IllegalStateException ファイルが存在しない・IO エラー・重複キー・ルートがマッピングでない場合
+     * @throws IllegalStateException ファイルを読めない場合、YAML として解析できない場合（重複キーを含む）、ルートがマッピングでない場合
      * @throws YamlSchemaValidationException スキーマ違反（型不正・required フィールド漏れ・enum 違反など）が検出された場合
      */
     public static Map<String, Object> load(String basePath, String resourceName) {
@@ -157,19 +155,19 @@ public final class YamlLoader {
     }
 
     /**
-     * 指定した YAML ファイルを、キャッシュを使わずにロードし、トップレベルの Map を返す。
+     * 指定した YAML ファイルを、キャッシュを使わずに読み込み、トップレベルの Map を返す。
      *
      * <p>
      * キャッシュを参照も更新もしない。テストの実行中に書き換えられうるテストデータ
-     * （取引単体テストの同期送信の応答電文など）を読み直す場合に使う。
+     * （取引単体テストの同期応答メッセージ送信の応答電文など）を読み直す場合に使う。
      * キャッシュのキーはファイルパスだけで、ファイルの内容の変化を検知しないため、
      * {@link #load(String, String)} では書き換える前の内容が返る。
      * </p>
      *
-     * @param basePath     ベースディレクトリパス
+     * @param basePath     取得元パス
      * @param resourceName リソース名（拡張子なし）
      * @return YAML トップレベル Map（キー: セクション名、値: セクションデータ）
-     * @throws IllegalStateException ファイルが存在しない・IO エラー・重複キー・ルートがマッピングでない場合
+     * @throws IllegalStateException ファイルを読めない場合、YAML として解析できない場合（重複キーを含む）、ルートがマッピングでない場合
      * @throws YamlSchemaValidationException スキーマ違反が検出された場合
      */
     public static Map<String, Object> loadWithoutCache(String basePath, String resourceName) {
@@ -180,7 +178,10 @@ public final class YamlLoader {
      * YAML ファイルを読み、スキーマで検証して、トップレベルの Map を返す。
      *
      * @param filePath YAML ファイルのパス
-     * @return YAML トップレベル Map
+     * @return YAML トップレベル Map（空ファイルの場合は空の Map）
+     * @throws IllegalStateException ファイルを読めない場合、YAML として解析できない場合（重複キーを含む）、
+     *                               ルートがマッピングでない場合
+     * @throws YamlSchemaValidationException スキーマに違反する場合
      */
     private static Map<String, Object> parse(String filePath) {
         Load loader = new Load(loadSettings());
@@ -210,37 +211,29 @@ public final class YamlLoader {
     }
 
     /**
-     * テストデータの入れ物が存在するかどうかを返す。
+     * データコンテナが存在するか判定する。
      *
      * <p>
-     * YAML 形式の入れ物は {@code <basePath>/<入れ物名>} ディレクトリである
-     * （Excel 形式の {@code <basePath>/<入れ物名>.xls} に相当する）。
-     * 入れ物名は resourceName の最後の {@code "/"} より前の部分とし、
-     * resourceName に {@code "/"} が含まれない場合は resourceName 全体を入れ物名として扱う。
+     * YAML 形式のデータコンテナは {@code <basePath>/<名前>} ディレクトリである
+     * （Excel 形式の {@code <basePath>/<名前>.xls} に相当する）。
+     * 名前は resourceName の最後の {@code "/"} より前の部分とし、
+     * resourceName に {@code "/"} が含まれない場合は resourceName 全体を名前とする。
+     * データコンテナ内のデータセクションが存在するかは判定しない（{@link #isDataExisting} を使う）。
      * </p>
      *
-     * <p>
-     * 読み込み単位（{@code <basePath>/<入れ物名>/<読み込み単位名>.yaml}）の存在は見ない。
-     * 読み込み単位の存在を判定する場合は {@link #isDataExisting} を使用する。
-     * </p>
-     *
-     * @param basePath     ベースディレクトリパス
+     * @param basePath     取得元パス
      * @param resourceName リソース名（拡張子なし）
-     * @return 入れ物ディレクトリが存在する場合は {@code true}、存在しない場合は {@code false}
+     * @return データコンテナのディレクトリが存在する場合は {@code true}
      */
     public static boolean isResourceExisting(String basePath, String resourceName) {
         return new File(buildContainerPath(basePath, resourceName)).isDirectory();
     }
 
     /**
-     * 読み込み単位の YAML ファイルが存在するかどうかを返す。
+     * データセクション（{@code <basePath>/<resourceName>.yaml}。Excel 形式のシートに相当する）が、
+     * 通常のファイルとして存在するか判定する。
      *
-     * <p>
-     * {@code <basePath>/<resourceName>.yaml} が通常ファイルとして存在するかを判定する
-     * （Excel 形式の {@code isDataExisting}（シート単位）に相当する）。
-     * </p>
-     *
-     * @param basePath     ベースディレクトリパス
+     * @param basePath     取得元パス
      * @param resourceName リソース名（拡張子なし）
      * @return YAML ファイルが存在する場合は {@code true}、存在しない場合は {@code false}
      */

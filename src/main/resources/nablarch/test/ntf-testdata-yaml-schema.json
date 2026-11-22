@@ -50,7 +50,7 @@
     },
     "messages": {
       "type": "array",
-      "description": "メッセージング受信テストの要求電文（setUpMessages）と、同期応答メッセージ受信の応答電文期待値（expectedMessages）のデータ。応答電文を持たない応答不要メッセージ受信では expectedMessages は読み込まれない。id で完全一致検索され先着1件のみ有効（2件目以降は無視）。fw_header で FW 制御ヘッダを指定し、records で電文本文フィールドを定義する。id はデータタイプ MESSAGE の識別子であり、`setUpMessages`（要求電文）・`expectedMessages`（応答電文）という固定値を指定する。`sendSyncTestData` は、取引単体テストのモックアップクラスが読む同期応答メッセージ送信のテストデータのベースディレクトリに付けるコンポーネント設定のキーであり、`sendSyncTestData/{requestId}/message` は読み込み単位を指すパスであって、この id に書く値ではない",
+      "description": "メッセージング受信テストの要求電文（setUpMessages）と、同期応答メッセージ受信の応答電文期待値（expectedMessages）のデータ。応答電文を持たない応答不要メッセージ受信では expectedMessages は読み込まれない。id で完全一致検索され先着1件のみ有効（2件目以降は無視）。fw_header で FW 制御ヘッダを指定し、records で電文本文フィールドを定義する。id はデータタイプ MESSAGE の識別子であり、`setUpMessages`（要求電文）・`expectedMessages`（応答電文）という固定値を指定する。`sendSyncTestData` は、取引単体テストのモックアップクラスが読む同期応答メッセージ送信のテストデータのベースディレクトリに付けるコンポーネント設定のキーであり、`sendSyncTestData/{requestId}/message` はデータセクションを指すパスであって、この id に書く値ではない",
       "items": {
         "$ref": "#/$defs/message_data"
       }
@@ -239,7 +239,7 @@
       "properties": {
         "id": {
           "type": "string",
-          "description": "メッセージID。データタイプ MESSAGE の識別子であり、`setUpMessages`（要求電文）・`expectedMessages`（応答電文）という固定値を指定する。`sendSyncTestData` は、取引単体テストのモックアップクラスが読む同期応答メッセージ送信のテストデータのベースディレクトリに付けるコンポーネント設定のキーであり、`sendSyncTestData/{requestId}/message` は読み込み単位（リクエストID と同じ名前のディレクトリ配下の `message.yaml`）を指すパスであって、データブロックの識別子ではない。ファイル内で重複した場合は先着1件のみ有効"
+          "description": "メッセージID。データタイプ MESSAGE の識別子であり、`setUpMessages`（要求電文）・`expectedMessages`（応答電文）という固定値を指定する。`sendSyncTestData` は、取引単体テストのモックアップクラスが読む同期応答メッセージ送信のテストデータのベースディレクトリに付けるコンポーネント設定のキーであり、`sendSyncTestData/{requestId}/message` はデータセクション（リクエストID と同じ名前のディレクトリ配下の `message.yaml`）を指すパスであって、データブロックの識別子ではない。ファイル内で重複した場合は先着1件のみ有効"
         },
         "directives": {
           "$ref": "#/$defs/directives"
@@ -248,7 +248,7 @@
           "type": "array",
           "minItems": 1,
           "maxItems": 1,
-          "description": "電文本文のレコード定義。records に記述するレコードレイアウトは1つであり、2つ以上記述するとエラーになる（電文はファイルデータのように複数のレコードレイアウトを持たない）。FW 制御ヘッダは fw_header に記述するため records には含めない（旧形式の record_type: FW_HEADER は廃止）。この records の record_type は、記載した値が使われず内部で常に \"default\" になる",
+          "description": "電文本文のレコード定義。records に記述するレコードレイアウトは1つであり、2つ以上記述するとエラーになる（電文はファイルデータのように複数のレコードレイアウトを持たない）。FW 制御ヘッダは fw_header に記述するため records には含めない。この records の record_type は、記載した値が使われず内部で常に \"default\" になる",
           "items": {
             "$ref": "#/$defs/record_fragment"
           }
@@ -264,7 +264,7 @@
       "required": ["id", "records"],
       "additionalProperties": false,
       "description": "expected_request_header_messages / expected_request_body_messages のエントリ1件。要求電文の期待値を表す。fw_header は使用しない（requestId 等のヘッダフィールドも含め records の fields/rows にフィールド単位で定義する）",
-      "$comment": "header/body は現仕様(MS-04)で同一構造のため共通 def を使用。将来ヘッダ/ボディで構造が分岐する場合は expected_request_header_message_data / expected_request_body_message_data に分割する",
+      "$comment": "header/body は同一構造のため共通 def を使用。将来ヘッダ/ボディで構造が分岐する場合は expected_request_header_message_data / expected_request_body_message_data に分割する",
       "properties": {
         "group_id": {
           "type": "string",

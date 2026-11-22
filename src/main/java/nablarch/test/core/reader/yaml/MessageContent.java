@@ -5,21 +5,21 @@ import nablarch.test.core.file.FixedLengthFile;
 import java.util.Map;
 
 /**
- * メッセージ本文（固定長ファイルの器）と FW 制御ヘッダの組。
+ * メッセージ本文（固定長ファイル）と FW 制御ヘッダの組。
  *
  * @author kiyotis
  * @see YamlMessageBuilder#buildMessageContent(Map, String, String, boolean, String)
  */
 public final class MessageContent {
 
-    /** FW 制御ヘッダ（{@code messages} 経路のみ非空。その他は空 Map） */
+    /** FW 制御ヘッダ（FW 制御ヘッダを読まない場合は空の Map） */
     private final Map<String, String> fwHeader;
 
-    /** 本文（固定長ファイルの器） */
+    /** 本文（固定長ファイル） */
     private final FixedLengthFile body;
 
     /**
-     * コンストラクタ。インスタンス生成は {@link YamlMessageBuilder} のみが行う（package-private）。
+     * コンストラクタ。
      *
      * @param fwHeader FW 制御ヘッダ
      * @param body     本文
@@ -29,12 +29,20 @@ public final class MessageContent {
         this.body = body;
     }
 
-    /** @return FW 制御ヘッダ（{@code messages} 経路のみ非空。その他は空 Map） */
+    /**
+     * FW 制御ヘッダを返す。
+     *
+     * @return FW 制御ヘッダ（FW 制御ヘッダを読まない場合は空の Map）
+     */
     public Map<String, String> getFwHeader() {
         return fwHeader;
     }
 
-    /** @return 本文（固定長ファイルの器） */
+    /**
+     * 本文を返す。
+     *
+     * @return 本文（固定長ファイル）
+     */
     public FixedLengthFile getBody() {
         return body;
     }

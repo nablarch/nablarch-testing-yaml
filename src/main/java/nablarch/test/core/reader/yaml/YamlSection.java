@@ -64,7 +64,7 @@ public final class YamlSection {
     public static final String FIELD_ID = "id";
     /** エントリの {@code table} フィールドのキー */
     public static final String FIELD_TABLE = "table";
-    /** {@code rows} フィールドのキー */
+    /** エントリ・レコードの {@code rows} フィールドのキー */
     public static final String FIELD_ROWS = "rows";
     /** エントリの {@code path} フィールドのキー */
     public static final String FIELD_PATH = "path";
@@ -239,7 +239,7 @@ public final class YamlSection {
      * <p>
      * 変換の前に、値がバックスラッシュと {@code r} の 2 文字を含まないことを確かめる。
      * Excel 形式の標準の設定ではこの 2 文字は CR に変換されるため、2 文字のままの値は存在しないからである。
-     * インタープリタが空・null の場合も確かめる。
+     * インタープリタが null や空の場合も、この確かめは行う（値は変換せずに返す）。
      * </p>
      *
      * @param value   変換する値（null 可。null の場合は確かめも変換もせず null を返す）
