@@ -1199,40 +1199,44 @@ public class YamlTestDataParserTest {
         assertThat(result.get(0).getValue(0, "PK_COL1").toString(), is("0000009001"));
     }
 
+    // ========================================================================
+    // データセクション（読み込み単位の YAML ファイル）の存在判定
+    // ========================================================================
+
     /**
-     * getSetupTableData: Excel 形式のマスタデータファイルを YAML 用パーサに問い合わせた場合、
-     * 投入対象が 0 件になり、例外も警告も出ないこと。
-     *
-     * <p>
-     * {@code MasterDataSetUpper} は Excel 形式のマスタデータファイルに対して
-     * {@code <ファイル名>/<シート名>} をリソース名として問い合わせるため、
-     * 同名の YAML が無ければ空リストが返る。
-     * </p>
-     *
-     * <p>
-     * Given: マスタデータディレクトリに master-data-excel.xls 相当の YAML が存在しない<br>
-     * When:  getSetupTableData(masterDataDir, "master-data-excel/Sheet1") を呼ぶ<br>
-     * Then:  空リストが返り、WARN 以上のログが出力されないこと
-     * </p>
+     * isDataSectionExisting: 読み込み単位の YAML ファイルが存在する場合、真を返すこと。
      */
     @Test
-    public void getSetupTableDataOnExcelMasterDataIsSilentlyEmpty() {
-        // Given
-        String masterDataDir = DIR + "YamlTestDataParserTest/masterdata";
-        OnMemoryLogWriter.clear();
+    public void isDataSectionExistingReturnsTrueWhenYamlFileExists() {
+        assertThat(sut.isDataSectionExisting(DIR + "YamlTestDataParserTest/masterdata", "master-data"), is(true));
+    }
 
-        // When
-        List<TableData> result = sut.getSetupTableData(masterDataDir, "master-data-excel/Sheet1");
+    /**
+     * isDataSectionExisting: Excel 形式のマスタデータファイルのリソース名（{@code <ファイル名>/<シート名>}）で
+     * 問い合わせた場合、同名の YAML ファイルが無いため偽を返すこと。
+     */
+    @Test
+    public void isDataSectionExistingReturnsFalseForExcelResourceName() {
+        assertThat(sut.isDataSectionExisting(DIR + "YamlTestDataParserTest/masterdata", "master-data-excel/Sheet1"),
+                is(false));
+    }
 
-        // Then: 投入の対象が 0 件
-        assertThat(result.size(), is(0));
+    /**
+     * isDataSectionExisting: 同名のディレクトリしか無い場合、通常ファイルではないため偽を返すこと。
+     */
+    @Test
+    public void isDataSectionExistingReturnsFalseForDirectory() throws Exception {
+        temporaryFolder.newFolder("master-data.yaml");
+        assertThat(sut.isDataSectionExisting(temporaryFolder.getRoot().getPath(), "master-data"), is(false));
+    }
 
-        // Then: 例外も警告も出ない（WARN 以上のログが 1 件も無い）
-        for (String message : OnMemoryLogWriter.getMessages("writer.memlog")) {
-            assertThat(message, not(containsString("-WARN-")));
-            assertThat(message, not(containsString("-ERROR-")));
-            assertThat(message, not(containsString("-FATAL-")));
-        }
+    /**
+     * isDataSectionExisting: 拡張子が {@code .yml} のファイルしか無い場合、偽を返すこと。
+     */
+    @Test
+    public void isDataSectionExistingReturnsFalseForYmlFile() throws Exception {
+        temporaryFolder.newFile("master-data.yml");
+        assertThat(sut.isDataSectionExisting(temporaryFolder.getRoot().getPath(), "master-data"), is(false));
     }
 
     // ========================================================================

@@ -1,0 +1,8 @@
+setup_tables:
+  - table: TEST_TABLE
+    rows:
+      - PK_COL1: "00001"
+        PK_COL2: "1"
+        VARCHAR2_COL: "マスタ1"
+        NUMBER_COL: "10"
+        NUMBER_COL2: "1.5"

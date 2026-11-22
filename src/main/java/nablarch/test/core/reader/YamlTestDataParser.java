@@ -114,6 +114,23 @@ public class YamlTestDataParser extends BasicTestDataParser {
     }
 
     /**
+     * 指定されたパスとリソース名に該当するデータセクションが存在するか判定する。
+     *
+     * <p>
+     * YAML 形式のデータセクションは、読み込み単位の YAML ファイル（{@code <basePath>/<resourceName>.yaml}）である。
+     * 通常ファイルとして存在するかを判定する。拡張子が {@code .yaml} 以外のファイルは、存在しないものとして扱う。
+     * </p>
+     *
+     * @param basePath パス
+     * @param resourceName リソース名
+     * @return YAML ファイルが通常ファイルとして存在する場合、真
+     */
+    @Override
+    public boolean isDataSectionExisting(String basePath, String resourceName) {
+        return YamlLoader.isDataExisting(basePath, resourceName);
+    }
+
+    /**
      * {@inheritDoc}
      *
      * <p>
