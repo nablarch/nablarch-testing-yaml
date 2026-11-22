@@ -116,9 +116,7 @@ public final class YamlTableDataBuilder {
      * <ul>
      *   <li>fillDefaults=false のうち {@code expected_tables}: 依存先 nablarch-testing の
      *       {@code TableData#loadData()} が列名 0 件のとき {@code dbInfo.getColumns(tableName)} を
-     *       取得対象カラムとして DB を読むため、行の有無は検証される。この前提が崩れれば
-     *       {@code nablarch.test.core.reader.YamlTestDataParserTest#emptyExpectedTable_failsWhenDbHasRows}
-     *       が落ちる。</li>
+     *       取得対象カラムとして DB を読むため、行の有無は検証される。</li>
      *   <li>fillDefaults=false のうち {@code setup_tables}: 列名は 0 件のまま解決されない。
      *       {@code TableData#deleteData()} は {@code "DELETE FROM <table>"} で列名を使わず、
      *       {@code TableData#insertData()} が使うのは {@code dbInfo} から得た自動計算カラム除外の

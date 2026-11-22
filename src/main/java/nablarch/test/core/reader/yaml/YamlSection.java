@@ -277,9 +277,7 @@ public final class YamlSection {
      *
      * <p>
      * インタープリタが 1 つも渡されない場合も検査は行う。空チェーンは実在する経路であり、
-     * {@link InterpreterResolver#raw()} が常に空チェーンを返す。この順序は
-     * {@code YamlSectionTest#interpret_emptyInterpretersStillRejectsLiteralCr} と
-     * {@code interpret_nullInterpretersStillRejectsLiteralCr} が固定している。
+     * {@link InterpreterResolver#raw()} が常に空チェーンを返す。
      * </p>
      *
      * @param value   変換する値（null 可。null の場合は検査も変換もせず null を返す）
@@ -306,8 +304,7 @@ public final class YamlSection {
      * <p>
      * {@code rejectLiteralCr} の {@code @param source} が定める書式
      * （{@code "<セクションキー> entry <フィールド名>='<値>'"}）の作り手をここ 1 箇所に集める。
-     * 書式の契約が 1 箇所にあるのに生成側が各ビルダへ散っていると、片方だけ直したときに
-     * テストの逐語 assert が黙って食い違う。
+     * 書式の契約が 1 箇所にあるのに生成側が各ビルダへ散っていると、片方だけ直したときに食い違う。
      * </p>
      * <p>
      * 呼び出し元は次の 6 箇所である（いずれも {@code source} 引数としてビルダの奥へ渡る）。
@@ -357,25 +354,20 @@ public final class YamlSection {
      *
      * <p>
      * 判定は 2 文字ちょうどの一致ではなく<b>部分一致</b>（{@link String#contains(CharSequence)}）である。
-     * 禁じているのは「この 2 文字を含む値」であり、{@code "AB\\rCD"} のように途中に現れる場合も拒否する
-     * （{@code YamlTableDataBuilderTest#buildListMapRows_literalBackslashRInsideLongerValueThrows} と
-     * {@code YamlFileBuilderTest#buildFileList_literalBackslashRInsideLongerValueInRowThrows} が固定する）。
-     * また大文字小文字を区別し、{@code r} だけを見る。バックスラッシュと {@code R} の 2 文字は通す
-     * （{@code YamlTableDataBuilderTest#buildListMapRows_backslashUpperCaseRIsKeptAsIs} が固定する）。
+     * 禁じているのは「この 2 文字を含む値」であり、{@code "AB\\rCD"} のように途中に現れる場合も拒否する。
+     * また大文字小文字を区別し、{@code r} だけを見る。バックスラッシュと {@code R} の 2 文字は通す。
      * 依存先 nablarch-testing の {@link nablarch.test.core.util.interpreter.LineSeparatorInterpreter} が
      * CR へ置換するパターン（{@code LineSeparatorInterpreter} の {@code DEFAULT_PATTERN}）が
      * 小文字の {@code r} だけを対象にしており、大文字は Excel 形式でも CR にならず 2 文字のまま残るためである。
      * バックスラッシュ 2 つと {@code r} の 3 文字（YAML に {@code "\\\\r"} と書いた値）は、後ろ 2 文字が
-     * 一致するため拒否する
-     * （{@code YamlTableDataBuilderTest#buildListMapRows_escapedBackslashFollowedByRThrows} が固定する）。
+     * 一致するため拒否する。
      * バックスラッシュ自体をエスケープしたつもりの記述も書けないということである。
      * </p>
      *
      * <p>
      * マーカーカラム（{@link #isMarker(String)}）の値はこの検査を通らない。
      * {@link YamlTableDataBuilder} が {@code interpret} を呼ぶ前にマーカーカラムを除外するためである。
-     * マーカーカラムの値は DB 操作にも突合にも使われず捨てられるので、検査の対象外でよい
-     * （{@code YamlTableDataBuilderTest#buildListMapRows_literalBackslashRInMarkerColumnIsNotChecked} が固定する）。
+     * マーカーカラムの値は DB 操作にも突合にも使われず捨てられるので、検査の対象外でよい。
      * {@code type:} ・ {@code record_type:} ・ {@code path:} ・ {@code table:} ・ {@code id:} などの
      * スキーマ構造値も、値ではなく設定値であるため対象外である（{@link #toStr(Object)} を通り
      * {@code interpret} を通らない）。
