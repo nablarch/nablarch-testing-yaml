@@ -2048,63 +2048,59 @@ public class YamlMessageBuilderTest {
     }
 
     /**
-     * [YamlMessageBuilder] buildSendSyncList: 送信同期セクションのデータ行に 2 文字を書くと
-     * エラーになること。
+     * [YamlMessageBuilder] buildSendSyncList: 送信同期セクションのデータ行のバックスラッシュと r の 2 文字は、
+     * 2 文字のまま読まれること。
      *
      * <p>
-     * 何を担保するか: 送信同期 4 セクションの経路でも検査が働き、出所がセクションキーと
-     * エントリの id で組み立てられること。{@code buildSendSyncList} は
-     * {@code buildMessageContent} とは別に出所文字列を組み立てるため、独立に固定する<br>
-     * Given: response_body_messages の literalCrSendSync グループ（id: s1）の rows に {@code "\\r"}<br>
+     * 何を担保するか: 本体は送信同期の電文を {@code messagingTestDataParser} で読み、このパーサに
+     * {@code LineSeparatorInterpreter} を設定していないプロジェクトでは、Excel 形式でも 2 文字のまま読まれる。
+     * YAML 形式も、送信同期 4 セクションでは 2 文字を拒否せず、2 文字のまま読むこと<br>
+     * Given: response_body_messages の literalCrSendSync グループ（id: s1）の rows に {@code "\\r"}（2 文字）<br>
      * When:  buildSendSyncList(yaml, "response_body_messages", "[literalCrSendSync]", path) を呼ぶ<br>
-     * Then:  IllegalStateException がスローされ、メッセージに値と出所（セクション・id）が含まれること
+     * Then:  例外にならず、電文本文の値が 2 文字（バックスラッシュと {@code r}）のままであること
      * </p>
      */
     @Test
-    public void buildSendSyncList_literalBackslashRInRowThrows() {
+    public void buildSendSyncList_literalBackslashRInRowIsKept() throws Exception {
         // Given
         Map<String, Object> yaml = YamlLoader.load(DIR, "YamlMessageBuilderTest/messageData");
 
         // When
-        try {
-            buildSendSyncMessageList(yaml, "response_body_messages", "[literalCrSendSync]", DIR);
-            fail("IllegalStateException が期待される");
-        } catch (IllegalStateException e) {
-            // Then
-            assertThat("値がメッセージに含まれること", e.getMessage(), containsString("value=[\\r]"));
-            assertThat("出所（セクションと id）がメッセージに含まれること", e.getMessage(),
-                    containsString("source=response_body_messages entry id='s1'"));
-        }
+        List<RequestTestingMessagePool> result =
+                buildSendSyncMessageList(yaml, "response_body_messages", "[literalCrSendSync]", DIR);
+
+        // Then
+        List<DataRecord> records = sourceOf(result.get(0)).toDataRecords();
+        assertThat(records.size(), is(1));
+        assertThat("2 文字のまま読まれること", records.get(0).getString("DATA"), is("\\r"));
     }
 
     /**
-     * [YamlMessageBuilder] buildSendSyncBodies: 送信同期セクションのデータ行に 2 文字を書くと
-     * エラーになること。
+     * [YamlMessageBuilder] buildSendSyncBodies: 送信同期セクションのデータ行のバックスラッシュと r の 2 文字は、
+     * 2 文字のまま読まれること。
      *
      * <p>
-     * 何を担保するか: 変換ツール用の {@code buildSendSyncBodies} でも検査が働き、出所が
-     * セクションキーとエントリの id で組み立てられること。{@code buildSendSyncList} とは
-     * 別の箇所で出所文字列を組み立てているため、独立に固定する<br>
-     * Given: response_body_messages の literalCrSendSyncBodies グループ（id: s2）の rows に {@code "\\r"}<br>
+     * 何を担保するか: 変換ツール用の {@code buildSendSyncBodies} でも、送信同期 4 セクションの 2 文字を
+     * 拒否せず、2 文字のまま読むこと。{@code buildSendSyncList} とは別の箇所で出所文字列を組み立てているため、
+     * 独立に固定する<br>
+     * Given: response_body_messages の literalCrSendSyncBodies グループ（id: s2）の rows に {@code "\\r"}（2 文字）<br>
      * When:  buildSendSyncBodies(yaml, "response_body_messages", "literalCrSendSyncBodies", path) を呼ぶ<br>
-     * Then:  IllegalStateException がスローされ、メッセージに値と出所（セクション・id）が含まれること
+     * Then:  例外にならず、電文本文の値が 2 文字のままであること
      * </p>
      */
     @Test
-    public void buildSendSyncBodies_literalBackslashRInRowThrows() {
+    public void buildSendSyncBodies_literalBackslashRInRowIsKept() {
         // Given
         Map<String, Object> yaml = YamlLoader.load(DIR, "YamlMessageBuilderTest/messageData");
 
         // When
-        try {
-            builder.buildSendSyncBodies(yaml, "response_body_messages", "literalCrSendSyncBodies", DIR);
-            fail("IllegalStateException が期待される");
-        } catch (IllegalStateException e) {
-            // Then
-            assertThat("値がメッセージに含まれること", e.getMessage(), containsString("value=[\\r]"));
-            assertThat("出所（セクションと id）がメッセージに含まれること", e.getMessage(),
-                    containsString("source=response_body_messages entry id='s2'"));
-        }
+        List<FixedLengthFile> result =
+                builder.buildSendSyncBodies(yaml, "response_body_messages", "literalCrSendSyncBodies", DIR);
+
+        // Then
+        List<DataRecord> records = result.get(0).toDataRecords();
+        assertThat(records.size(), is(1));
+        assertThat("2 文字のまま読まれること", records.get(0).getString("DATA"), is("\\r"));
     }
 
     // ========================================================================

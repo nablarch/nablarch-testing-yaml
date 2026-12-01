@@ -240,13 +240,14 @@ public final class YamlSection {
      * 変換の前に、値がバックスラッシュと {@code r} の 2 文字を含まないことを確かめる。
      * Excel 形式の標準の設定ではこの 2 文字は CR に変換されるため、2 文字のままの値は存在しないからである。
      * インタープリタが null や空の場合も、この確かめは行う（値は変換せずに返す）。
+     * ただし、同期応答メッセージ送信の 4 セクションは、この確かめを行わない（{@link #rejectLiteralCr} を参照）。
      * </p>
      *
      * @param value   変換する値（null 可。null の場合は確かめも変換もせず null を返す）
      * @param interps インタープリタ（null・空可）
      * @param source  例外メッセージに出す出所（{@link #entrySource(String, String, String)} で組み立てたもの）
      * @return 変換後の値
-     * @throws IllegalStateException 値がバックスラッシュと {@code r} の 2 文字を含む場合
+     * @throws IllegalStateException 値がバックスラッシュと {@code r} の 2 文字を含む場合（同期応答メッセージ送信の 4 セクションを除く）
      */
     public static String interpret(String value, List<TestDataInterpreter> interps, String source) {
         if (value == null) {
@@ -283,21 +284,31 @@ public final class YamlSection {
      * </p>
      *
      * <p>
-     * 部分一致で判定する。大文字の {@code R} は対象外とする（Excel 形式でも CR に変換されないため）。
+     * 同期応答メッセージ送信の 4 セクション（{@link #isSendSyncMessageSectionKey}）は、この検査を行わない。
+     * 本体（テスティングフレームワークの Excel 形式の処理）は、この電文を、プロジェクトが登録する
+     * {@code messagingTestDataParser} で読む。このパーサに {@code LineSeparatorInterpreter} を設定していない
+     * プロジェクトでは、Excel 形式でも 2 文字のまま読まれるため、2 文字のままの値が存在する。YAML 形式は
+     * それを 2 文字のまま読む。セクションは、{@code source} の先頭のセクションキーの完全一致で判定する
+     * （{@link #entrySource(String, String, String)} の書式）。
+     * </p>
+     *
+     * <p>
+     * 値の判定は部分一致である。大文字の {@code R} は対象外とする（Excel 形式でも CR に変換されないため）。
      * </p>
      *
      * @param value  確かめる値（null 可。null の場合は何もしない）
      * @param source 例外メッセージに出す出所（{@link #entrySource(String, String, String)} で組み立てたもの）
-     * @throws IllegalStateException 値がバックスラッシュと {@code r} の 2 文字を含む場合
+     * @throws IllegalStateException 値がバックスラッシュと {@code r} の 2 文字を含む場合（同期応答メッセージ送信の 4 セクションを除く）
      */
     static void rejectLiteralCr(String value, String source) {
-        if (value == null || !value.contains(LITERAL_CR)) {
+        if (value == null || !value.contains(LITERAL_CR) || isSendSyncSource(source)) {
             return;
         }
         throw new IllegalStateException(
                 "A value containing a backslash followed by 'r' cannot be written in YAML format. "
-                        + "In Excel format this 2-character sequence is always converted to CR, "
-                        + "so such a value does not exist in the testing framework. "
+                        + "In Excel format this 2-character sequence is converted to CR, "
+                        + "so such a value does not exist in the testing framework "
+                        + "(except in the send-sync message sections, where it is kept as is). "
                         + "To write an actual CR, write it in the YAML source as \"\\r\" "
                         + "(one backslash inside double quotes), not as \"\\\\r\" (two backslashes). "
                         + "value=[" + value + "], source=" + source);
@@ -332,6 +343,20 @@ public final class YamlSection {
     public static boolean groupMatches(String rawGroupId, String requestedFormatted) {
         String formatted = rawGroupId != null ? "[" + rawGroupId + "]" : "";
         return formatted.equals(requestedFormatted);
+    }
+
+    /**
+     * 出所が、同期応答メッセージ送信の 4 セクションのエントリのものか判定する。
+     *
+     * @param source {@link #entrySource(String, String, String)} で組み立てた出所
+     * @return 同期応答メッセージ送信の 4 セクションのエントリの場合 {@code true}
+     */
+    private static boolean isSendSyncSource(String source) {
+        if (source == null) {
+            return false;
+        }
+        int end = source.indexOf(" entry ");
+        return end > 0 && isSendSyncMessageSectionKey(source.substring(0, end));
     }
 
     /**

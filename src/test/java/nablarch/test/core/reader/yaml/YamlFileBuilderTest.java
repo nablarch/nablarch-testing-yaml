@@ -1036,6 +1036,62 @@ public class YamlFileBuilderTest {
         assertThat(dataRecords.get(2).getString("PAYLOAD"), is("PAYLOAD_03"));
     }
 
+    private static final String[] SEND_SYNC_SOURCES = {
+        "expected_request_header_messages entry id='x'", "expected_request_body_messages entry id='x'",
+        "response_header_messages entry id='x'", "response_body_messages entry id='x'"};
+
+    /**
+     * [YamlFileBuilder] buildFragmentsForSendSync: 同期応答メッセージ送信の 4 セクションのどれでも、データ行の
+     * バックスラッシュと r の 2 文字が、2 文字のまま読まれること。
+     *
+     * <p>
+     * Given: 4 セクションそれぞれの出所と、値が {@code "\\r"}（2 文字）のデータ行<br>
+     * When:  buildFragmentsForSendSync を呼ぶ<br>
+     * Then:  例外にならず、値が 2 文字のままであること
+     * </p>
+     */
+    @Test
+    public void buildFragmentsForSendSync_literalCrIsKeptInAllFourSections() {
+        for (String source : SEND_SYNC_SOURCES) {
+            List<Object> records = Arrays.<Object>asList(messageRecord("BODY", "DATA", 10, "\\r"));
+            MockMessages file = new MockMessages("dummy/sendSync.dat");
+            file.setDirective("text-encoding", "MS932");
+            YamlFileBuilder.buildFragmentsForSendSync(file, records, true,
+                    Collections.<TestDataInterpreter>emptyList(), source);
+            assertThat(source, file.toDataRecords().get(0).getString("DATA"), is("\\r"));
+        }
+    }
+
+    /**
+     * [YamlFileBuilder] applyDirectives: 同期応答メッセージ送信の 4 セクションのディレクティブの
+     * バックスラッシュと r の 2 文字が、2 文字のまま設定されること。ほかのセクションでは拒否されること。
+     *
+     * <p>
+     * Given: 4 セクションそれぞれの出所と、{@code record-separator} が {@code "\\r"}（2 文字）のディレクティブ<br>
+     * When:  applyDirectives を呼ぶ<br>
+     * Then:  4 セクションでは 2 文字のまま設定され、{@code messages} と {@code expected_files} では
+     *        IllegalStateException になること
+     * </p>
+     */
+    @Test
+    public void applyDirectives_literalCrIsKeptOnlyInSendSyncSections() {
+        Map<String, String> directives = Collections.singletonMap("record-separator", "\\r");
+        for (String source : SEND_SYNC_SOURCES) {
+            MockMessages file = new MockMessages("dummy/sendSync.dat");
+            YamlFileBuilder.applyDirectives(file, directives, Collections.<TestDataInterpreter>emptyList(), source);
+            assertThat(source, file.createLayout().getDirective().get("record-separator"), is("\\r"));
+        }
+        for (String source : new String[] {"messages entry id='x'", "expected_files entry path='x'"}) {
+            try {
+                YamlFileBuilder.applyDirectives(new MockMessages("dummy/m.dat"), directives,
+                        Collections.<TestDataInterpreter>emptyList(), source);
+                fail(source + ": IllegalStateException が期待される");
+            } catch (IllegalStateException e) {
+                assertThat(e.getMessage(), containsString("source=" + source));
+            }
+        }
+    }
+
     // ========================================================================
     // バックスラッシュと r の 2 文字を含む値がエラーになること
     // ========================================================================

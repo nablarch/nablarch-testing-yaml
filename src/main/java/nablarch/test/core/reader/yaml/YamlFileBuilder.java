@@ -136,7 +136,7 @@ public final class YamlFileBuilder {
      * @param interps        インタープリタ
      * @param source         値の検査に失敗したときに例外メッセージへ出す出所
      *                       （{@link YamlSection#rejectLiteralCr(String, String)} の {@code source} 引数）
-     * @throws IllegalStateException 値がバックスラッシュと {@code r} の 2 文字を含む場合
+     * @throws IllegalStateException 値がバックスラッシュと {@code r} の 2 文字を含む場合（同期応答メッセージ送信の 4 セクションを除く）
      */
     static void buildFragmentsForMessage(DataFile file, List<Object> records, boolean keepRecordType,
                                          List<TestDataInterpreter> interps, String source) {
@@ -157,7 +157,7 @@ public final class YamlFileBuilder {
      * @param interps        インタープリタ
      * @param source         値の検査に失敗したときに例外メッセージへ出す出所
      *                       （{@link YamlSection#rejectLiteralCr(String, String)} の {@code source} 引数）
-     * @throws IllegalStateException 値がバックスラッシュと {@code r} の 2 文字を含む場合
+     * @throws IllegalStateException 値がバックスラッシュと {@code r} の 2 文字を含む場合（同期応答メッセージ送信の 4 セクションを除く）
      */
     static void buildFragmentsForSendSync(DataFile file, List<Object> records, boolean keepRecordType,
                                           List<TestDataInterpreter> interps, String source) {
@@ -180,7 +180,7 @@ public final class YamlFileBuilder {
      * @param interps        インタープリタ
      * @param source         値の検査に失敗したときに例外メッセージへ出す出所
      *                       （{@link YamlSection#rejectLiteralCr(String, String)} の {@code source} 引数）
-     * @throws IllegalStateException 値がバックスラッシュと {@code r} の 2 文字を含む場合
+     * @throws IllegalStateException 値がバックスラッシュと {@code r} の 2 文字を含む場合（同期応答メッセージ送信の 4 セクションを除く）
      */
     private static void buildFragmentsInternal(DataFile file, List<Object> records,
                                                boolean messaging, boolean keepRecordType, boolean withId,
@@ -257,7 +257,7 @@ public final class YamlFileBuilder {
      * @param interps    インタープリタ
      * @param source     値の検査に失敗したときに例外メッセージへ出す出所
      *                   （{@link YamlSection#rejectLiteralCr(String, String)} の {@code source} 引数）
-     * @throws IllegalStateException 値がバックスラッシュと {@code r} の 2 文字を含む場合
+     * @throws IllegalStateException 値がバックスラッシュと {@code r} の 2 文字を含む場合（同期応答メッセージ送信の 4 セクションを除く）
      */
     static void applyDirectives(DataFile file, Map<String, String> directives,
                                 List<TestDataInterpreter> interps, String source) {

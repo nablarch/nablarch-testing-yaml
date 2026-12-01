@@ -310,6 +310,74 @@ public class YamlSectionTest {
         }
     }
 
+    /**
+     * [YamlSection] interpret: 同期応答メッセージ送信の 4 セクションでは、バックスラッシュと r の 2 文字を拒否せず、
+     * そのまま返すこと。
+     *
+     * <p>
+     * 何を担保するか: 4 セクションのキーそれぞれで、検査を外すこと。判定は {@code source} の先頭のセクションキーで行う<br>
+     * Given: 4 セクションのキーで組み立てた出所と、2 文字（{@code "a\\rb"}）を含む値<br>
+     * When:  {@code YamlSection.interpret(value, null, source)} を呼ぶ<br>
+     * Then:  例外にならず、値が 2 文字のまま返ること
+     * </p>
+     */
+    @Test
+    public void interpret_literalCrIsKeptInSendSyncSections() {
+        for (String key : new String[] {
+                YamlSection.KEY_EXPECTED_REQUEST_HEADER_MESSAGES, YamlSection.KEY_EXPECTED_REQUEST_BODY_MESSAGES,
+                YamlSection.KEY_RESPONSE_HEADER_MESSAGES, YamlSection.KEY_RESPONSE_BODY_MESSAGES}) {
+            String source = YamlSection.entrySource(key, YamlSection.FIELD_ID, "x");
+            assertThat(key, YamlSection.interpret("a\\rb", null, source), is("a\\rb"));
+        }
+    }
+
+    /**
+     * [YamlSection] interpret: 同期応答メッセージ送信の 4 セクション以外は、バックスラッシュと r の 2 文字を
+     * 拒否すること。
+     *
+     * <p>
+     * 何を担保するか: 検査を外すのは 4 セクションだけで、{@code MESSAGE} 用の {@code messages}、表、ファイル、
+     * {@code list_maps}、4 セクションに似た名前（前方一致）は、拒否のままであること<br>
+     * Given: 4 セクション以外のキー（4 セクションのキーに文字を足したものを含む）で組み立てた出所<br>
+     * When:  {@code YamlSection.interpret("\\r", null, source)} を呼ぶ<br>
+     * Then:  いずれも IllegalStateException がスローされること
+     * </p>
+     */
+    @Test
+    public void interpret_literalCrIsRejectedOutsideSendSyncSections() {
+        for (String key : new String[] {
+                YamlSection.KEY_MESSAGES, YamlSection.KEY_SETUP_TABLES, YamlSection.KEY_EXPECTED_TABLES,
+                YamlSection.KEY_LIST_MAPS, YamlSection.KEY_SETUP_FILES, YamlSection.KEY_EXPECTED_FILES,
+                YamlSection.KEY_RESPONSE_BODY_MESSAGES + "_x"}) {
+            String source = YamlSection.entrySource(key, YamlSection.FIELD_ID, "x");
+            try {
+                YamlSection.interpret("\\r", null, source);
+                fail(key + ": IllegalStateException が期待される");
+            } catch (IllegalStateException e) {
+                assertThat(key, e.getMessage(), containsString("source=" + source));
+            }
+        }
+    }
+
+    /**
+     * [YamlSection] interpret: 出所が null のときは、セクションを判定できないため、拒否すること。
+     *
+     * <p>
+     * Given: 出所が null、値に 2 文字（{@code "\\r"}）<br>
+     * When:  {@code YamlSection.interpret(value, null, null)} を呼ぶ<br>
+     * Then:  IllegalStateException がスローされること
+     * </p>
+     */
+    @Test
+    public void interpret_nullSourceRejectsLiteralCr() {
+        try {
+            YamlSection.interpret("\\r", null, null);
+            fail("IllegalStateException が期待される");
+        } catch (IllegalStateException e) {
+            assertThat(e.getMessage(), containsString("source=null"));
+        }
+    }
+
     // ========================================================================
     // entrySource: 出所文字列の書式
     // ========================================================================

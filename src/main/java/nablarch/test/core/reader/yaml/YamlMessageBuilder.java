@@ -80,7 +80,7 @@ public final class YamlMessageBuilder {
      * @param basePath    取得元パス
      * @return {@link MessagePool}（実体は {@link RequestTestingMessagePool}）、または存在しない場合 null
      * @throws IllegalStateException {@code fw_header:} がマップでない場合、許可されていないキーがある場合、
-     *                               値やキーがバックスラッシュと {@code r} の 2 文字を含む場合
+     *                               値やキーがバックスラッシュと {@code r} の 2 文字を含む場合（同期応答メッセージ送信の 4 セクションを除く）
      */
     public MessagePool buildMessagePool(Map<String, Object> yaml, String sectionKey, String id,
                                         boolean useFwHeader, String basePath) {
@@ -104,7 +104,7 @@ public final class YamlMessageBuilder {
      * @param basePath    取得元パス
      * @return 本文と FW 制御ヘッダ、または存在しない場合 null
      * @throws IllegalStateException {@code fw_header:} がマップでない場合、許可されていないキーがある場合、
-     *                               値やキーがバックスラッシュと {@code r} の 2 文字を含む場合
+     *                               値やキーがバックスラッシュと {@code r} の 2 文字を含む場合（同期応答メッセージ送信の 4 セクションを除く）
      */
     public MessageContent buildMessageContent(Map<String, Object> yaml, String sectionKey, String id,
                                               boolean useFwHeader, String basePath) {
@@ -137,7 +137,7 @@ public final class YamlMessageBuilder {
      * @param basePath   取得元パス
      * @return {@link RequestTestingMessagePool} リスト。該当するメッセージが 1 件も無い場合は null
      *         （本体の Excel 形式と同じ）
-     * @throws IllegalStateException 値がバックスラッシュと {@code r} の 2 文字を含む場合
+     * @throws IllegalStateException 値がバックスラッシュと {@code r} の 2 文字を含む場合（同期応答メッセージ送信の 4 セクションを除く）
      */
     public List<RequestTestingMessagePool> buildSendSyncList(Map<String, Object> yaml, String sectionKey,
                                                              String groupId, String basePath) {
@@ -179,7 +179,7 @@ public final class YamlMessageBuilder {
      * @param groupId    グループ ID（角括弧の無い値）
      * @param basePath   取得元パス
      * @return 本文（固定長ファイル）リスト（記述順。対象が無ければ空）
-     * @throws IllegalStateException 値がバックスラッシュと {@code r} の 2 文字を含む場合
+     * @throws IllegalStateException 値がバックスラッシュと {@code r} の 2 文字を含む場合（同期応答メッセージ送信の 4 セクションを除く）
      */
     public List<FixedLengthFile> buildSendSyncBodies(Map<String, Object> yaml, String sectionKey,
                                                      String groupId, String basePath) {
@@ -208,7 +208,7 @@ public final class YamlMessageBuilder {
      * @param source         値の検査に失敗したときに例外メッセージへ出す出所
      *                       （{@link YamlSection#rejectLiteralCr(String, String)} の {@code source} 引数）
      * @return 本文
-     * @throws IllegalStateException 値がバックスラッシュと {@code r} の 2 文字を含む場合
+     * @throws IllegalStateException 値がバックスラッシュと {@code r} の 2 文字を含む場合（同期応答メッセージ送信の 4 セクションを除く）
      */
     private static MockMessages buildSendSyncFile(String id, Map<String, Object> map, boolean keepRecordType,
                                                   List<TestDataInterpreter> interps, String source) {
@@ -228,7 +228,7 @@ public final class YamlMessageBuilder {
      *                       （{@link YamlSection#rejectLiteralCr(String, String)} の {@code source} 引数）
      * @param <T>            本文ファイルの具体型
      * @return 組み立て済みの本文ファイル（引数と同一インスタンス）
-     * @throws IllegalStateException 値がバックスラッシュと {@code r} の 2 文字を含む場合
+     * @throws IllegalStateException 値がバックスラッシュと {@code r} の 2 文字を含む場合（同期応答メッセージ送信の 4 セクションを除く）
      */
     private static <T extends FixedLengthFile> T buildMessageBodyFile(T file, Map<String, Object> map,
                                                                        boolean keepRecordType,
@@ -253,7 +253,7 @@ public final class YamlMessageBuilder {
      *                       （{@link YamlSection#rejectLiteralCr(String, String)} の {@code source} 引数）
      * @param <T>            本文ファイルの具体型
      * @return 組み立て済みの本文ファイル（引数と同一インスタンス）
-     * @throws IllegalStateException 値がバックスラッシュと {@code r} の 2 文字を含む場合
+     * @throws IllegalStateException 値がバックスラッシュと {@code r} の 2 文字を含む場合（同期応答メッセージ送信の 4 セクションを除く）
      */
     private static <T extends FixedLengthFile> T buildSendSyncBodyFile(T file, Map<String, Object> map,
                                                                         boolean keepRecordType,
@@ -289,7 +289,7 @@ public final class YamlMessageBuilder {
      * @param source      出所（例外メッセージ用。{@code "messages entry id='req001'"} の形）
      * @return FW 制御ヘッダ Map（省略時・null 時は空 Map）
      * @throws IllegalStateException {@code fw_header} がマップでない場合、許可されていないキーがある場合、
-     *                               キーや値がバックスラッシュと {@code r} の 2 文字を含む場合
+     *                               キーや値がバックスラッシュと {@code r} の 2 文字を含む場合（同期応答メッセージ送信の 4 セクションを除く）
      */
     private Map<String, String> convertFwHeader(Object fwHeaderObj, List<TestDataInterpreter> interps,
                                                 String source) {
