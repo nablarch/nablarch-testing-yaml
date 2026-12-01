@@ -512,6 +512,28 @@ public class YamlLoaderTest {
         }
     }
 
+    /**
+     * [YamlLoader] load: スキーマ違反のメッセージが、JVM のロケールによらず英語であること。
+     *
+     * <p>
+     * ライブラリは既定で JVM のロケールのメッセージを使う。日本語のロケールでも英語にするため、
+     * {@code YamlLoader} は検証のロケールを英語に固定している。<br>
+     * Given: 必須プロパティを欠く YAML（スキーマ違反）<br>
+     * When : {@code YamlLoader.load} で読む<br>
+     * Then : {@link YamlSchemaValidationException} のメッセージに日本語の文字が含まれず、英語のメッセージが含まれる
+     * </p>
+     */
+    @Test
+    public void load_schemaViolation_messageIsEnglish() {
+        try {
+            YamlLoader.load(DIR, "YamlLoaderTest/schemaViolation_multipleErrors");
+            fail("YamlSchemaValidationException が期待される");
+        } catch (YamlSchemaValidationException e) {
+            assertThat("日本語の文字を含まない", containsJapanese(e.getMessage()), is(false));
+            assertThat(e.getMessage(), containsString("required property"));
+        }
+    }
+
     // 複数違反 → getErrors() が複数件返ること
     @Test
     public void load_schemaViolation_multipleErrors_allReported() {
@@ -1096,5 +1118,20 @@ public class YamlLoaderTest {
             }
         }
         return codePoints;
+    }
+
+    /**
+     * 文字列に、ひらがな・カタカナ・漢字が含まれるかを判定する。
+     *
+     * @param text 判定する文字列
+     * @return 含まれていれば真
+     */
+    private static boolean containsJapanese(String text) {
+        for (char c : text.toCharArray()) {
+            if ((c >= '\u3040' && c <= '\u30ff') || (c >= '\u4e00' && c <= '\u9fff')) {
+                return true;
+            }
+        }
+        return false;
     }
 }

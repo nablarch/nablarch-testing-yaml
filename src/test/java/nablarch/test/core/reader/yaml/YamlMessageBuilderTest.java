@@ -1515,7 +1515,7 @@ public class YamlMessageBuilderTest {
      * {@code $defs.group_message_data} は {@code additionalProperties: false} で {@code fw_header} を
      * プロパティに持たないため、{@code expected_request_*_messages}／{@code response_*_messages} に
      * {@code fw_header:} を書くと {@code YamlLoader.load} がロード時に
-     * {@code プロパティ 'fw_header' がスキーマで定義されておらず…} で弾く。
+     * {@code property 'fw_header' is not defined in the schema...} のエラーで弾く。
      * そのため合成 Map（{@link #yamlWithFwHeader}）を使い、{@code useFwHeader} 引数と
      * {@code buildSendSyncList} の経路そのものを直接呼ぶ。
      * </p>

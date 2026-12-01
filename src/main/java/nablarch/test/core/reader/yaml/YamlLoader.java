@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.networknt.schema.JsonSchema;
 import com.networknt.schema.JsonSchemaFactory;
+import com.networknt.schema.SchemaValidatorsConfig;
 import com.networknt.schema.SpecVersion;
 import com.networknt.schema.ValidationMessage;
 import nablarch.test.NablarchTestUtils;
@@ -18,6 +19,7 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -60,8 +62,13 @@ public final class YamlLoader {
             if (schemaStream == null) {
                 throw new IllegalStateException("Schema file not found on classpath: " + SCHEMA_RESOURCE_PATH);
             }
+            // スキーマ違反のメッセージは、実行する JVM のロケールによらず英語にする
+            // （ライブラリは既定で JVM のロケールのメッセージを使う。日本語のロケールでは日本語になる）
+            // builder() は、既定のコンストラクタと既定値が異なる（エラーのパスの書式など）ため、コンストラクタで作る
+            SchemaValidatorsConfig config = new SchemaValidatorsConfig();
+            config.setLocale(Locale.ENGLISH);
             JSON_SCHEMA = JsonSchemaFactory.getInstance(SpecVersion.VersionFlag.V202012)
-                    .getSchema(schemaStream);
+                    .getSchema(schemaStream, config);
         } catch (IOException e) {
             throw new IllegalStateException("Failed to load JSON schema from: " + SCHEMA_RESOURCE_PATH, e);
         }
