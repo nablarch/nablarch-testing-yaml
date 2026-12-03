@@ -1,0 +1,14 @@
+# MockMessagingClient が返す応答電文。
+# YAML 形式では、リクエスト ID と同じ名前のディレクトリ配下の message.yaml を読む。
+response_body_messages:
+  - id: RMYAML0001
+    directives:
+      text-encoding: UTF-8
+    records:
+      - record_type: Data
+        fields:
+          - name: RESULT_KEY
+            type: 半角
+            length: 10
+        rows:
+          - ["RESPONSE01"]

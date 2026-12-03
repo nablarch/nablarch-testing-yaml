@@ -1,0 +1,225 @@
+# データの種類（DataType）ごとに、YAML 形式用のパーサが Excel 形式用のパーサと同じ結果を返すことを
+# 確かめるための YAML 側の入力。
+#
+# 同じ意味の Excel は YamlDataTypeOracleTest#buildOracleBook がテストの中で組み立てる。
+# グループ ID・ID は、Excel のシート名と同じにしてある（1 種類につき 1 シート）。
+# 下の表の 2 列目は Excel に書くデータタイプの名前（例: SETUP_TABLE[ST]=TEST_TABLE の SETUP_TABLE）で、
+# DataType の値の名前（SETUP_TABLE_DATA など）とは一部異なる。
+#
+#   ST  SETUP_TABLE                       setup_tables
+#   ET  EXPECTED_TABLE                    expected_tables
+#   EC  EXPECTED_COMPLETE_TABLE           expected_complete_tables
+#   LM  LIST_MAP                          list_maps
+#   SF  SETUP_FIXED                       setup_files（type: fixed）
+#   SV  SETUP_VARIABLE                    setup_files（type: variable）
+#   EF  EXPECTED_FIXED                    expected_files（type: fixed）
+#   EV  EXPECTED_VARIABLE                 expected_files（type: variable）
+#   MS  MESSAGE                           messages
+#   QH  EXPECTED_REQUEST_HEADER_MESSAGES  expected_request_header_messages
+#   QB  EXPECTED_REQUEST_BODY_MESSAGES    expected_request_body_messages
+#   RH  RESPONSE_HEADER_MESSAGES          response_header_messages
+#   RB  RESPONSE_BODY_MESSAGES            response_body_messages
+
+setup_tables:
+  - group_id: ST
+    table: TEST_TABLE
+    rows:
+      - PK_COL1: "00001"
+        PK_COL2: "1"
+        VARCHAR2_COL: "a1"
+        NUMBER_COL: "10"
+        NUMBER_COL2: "1.5"
+        DATE_COL: "20100101"
+        TIMESTAMP_COL: "20100101123456"
+      - PK_COL1: "00002"
+        PK_COL2: "2"
+        VARCHAR2_COL: "a2"
+        NUMBER_COL: "20"
+        NUMBER_COL2: "2.5"
+        DATE_COL: "20100102"
+        TIMESTAMP_COL: "20100102123456"
+
+expected_tables:
+  - group_id: ET
+    table: TEST_TABLE
+    rows:
+      - PK_COL1: "00003"
+        PK_COL2: "3"
+        VARCHAR2_COL: "b1"
+        NUMBER_COL: "30"
+
+expected_complete_tables:
+  - group_id: EC
+    table: TEST_TABLE
+    rows:
+      - PK_COL1: "00004"
+        PK_COL2: "4"
+        VARCHAR2_COL: "c1"
+
+list_maps:
+  - id: LM
+    rows:
+      - KEY1: "k11"
+        KEY2: "k12"
+      - KEY1: "k21"
+        KEY2: "k22"
+
+setup_files:
+  - group_id: SF
+    path: work/sf.dat
+    type: fixed
+    directives:
+      text-encoding: Windows-31J
+      record-separator: CRLF
+    records:
+      - record_type: DATA
+        fields:
+          - name: FIELD1
+            type: 半角
+            length: 5
+          - name: FIELD2
+            type: 半角
+            length: 3
+        rows:
+          - ["abc", "de"]
+          - ["fgh", "ij"]
+
+  - group_id: SV
+    path: work/sv.csv
+    type: variable
+    directives:
+      text-encoding: UTF-8
+      field-separator: ","
+      record-separator: CRLF
+    records:
+      - record_type: DATA
+        fields:
+          - name: FIELD1
+            type: 半角
+          - name: FIELD2
+            type: 半角
+        rows:
+          - ["abc", "de"]
+          - ["fgh", "ij"]
+
+expected_files:
+  - group_id: EF
+    path: work/ef.dat
+    type: fixed
+    directives:
+      text-encoding: Windows-31J
+      record-separator: CRLF
+    records:
+      - record_type: DATA
+        fields:
+          - name: FIELD1
+            type: 半角
+            length: 5
+          - name: FIELD2
+            type: 半角
+            length: 3
+        rows:
+          - ["klm", "no"]
+
+  - group_id: EV
+    path: work/ev.csv
+    type: variable
+    directives:
+      text-encoding: UTF-8
+      field-separator: ","
+      record-separator: CRLF
+    records:
+      - record_type: DATA
+        fields:
+          - name: FIELD1
+            type: 半角
+          - name: FIELD2
+            type: 半角
+        rows:
+          - ["klm", "no"]
+
+messages:
+  - id: MS
+    directives:
+      text-encoding: Windows-31J
+    fw_header:
+      requestId: "RQ001"
+      userId: "user01"
+      # 特殊記法も Excel 形式と同じく展開されることを確かめる（テストの時刻は固定してあるので、毎回同じ結果になる）。
+      resultCode: "${systemTime}"
+    records:
+      - record_type: BODY
+        fields:
+          - name: FIELD1
+            type: 半角
+            length: 5
+          - name: FIELD2
+            type: 半角
+            length: 3
+        rows:
+          - ["abc", "de"]
+
+expected_request_header_messages:
+  - group_id: QH
+    id: RQ001
+    directives:
+      text-encoding: Windows-31J
+    records:
+      - record_type: HEADER
+        fields:
+          - name: REQUEST_ID
+            type: 半角
+            length: 5
+          - name: USER_ID
+            type: 半角
+            length: 6
+        rows:
+          - ["RQ001", "user01"]
+
+expected_request_body_messages:
+  - group_id: QB
+    id: RQ001
+    directives:
+      text-encoding: Windows-31J
+    records:
+      - record_type: BODY
+        fields:
+          - name: FIELD1
+            type: 半角
+            length: 5
+          - name: FIELD2
+            type: 半角
+            length: 3
+        rows:
+          - ["abc", "de"]
+
+response_header_messages:
+  - group_id: RH
+    id: RQ001
+    directives:
+      text-encoding: Windows-31J
+    records:
+      - record_type: HEADER
+        fields:
+          - name: STATUS
+            type: 半角
+            length: 3
+        rows:
+          - ["200"]
+
+response_body_messages:
+  - group_id: RB
+    id: RQ001
+    directives:
+      text-encoding: Windows-31J
+    records:
+      - record_type: BODY
+        fields:
+          - name: FIELD1
+            type: 半角
+            length: 5
+          - name: FIELD2
+            type: 半角
+            length: 3
+        rows:
+          - ["xyz", "uv"]

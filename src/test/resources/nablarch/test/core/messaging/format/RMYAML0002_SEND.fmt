@@ -1,0 +1,6 @@
+file-type:     "Fixed"
+text-encoding: "UTF-8"
+record-length: 10
+
+[Data]
+1  REQUEST_KEY  X(10)

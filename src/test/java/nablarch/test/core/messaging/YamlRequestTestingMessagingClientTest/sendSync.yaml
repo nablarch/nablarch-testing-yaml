@@ -1,0 +1,101 @@
+# RequestTestingMessagingClient が読む、要求電文の期待値と応答電文。
+# group_id はグループ ID（テストショット一覧の expectedMessageByClient・responseMessageByClient に記述する値）、
+# id はリクエスト ID。
+
+expected_request_header_messages:
+  - group_id: req1
+    id: RMYAML0002
+    records:
+      - record_type: Header
+        fields:
+          - name: DUMMY
+            type: 半角
+            length: 1
+        rows:
+          - ["0"]
+  - group_id: req2
+    id: RMYAML0002
+    records:
+      - record_type: Header
+        fields:
+          - name: DUMMY
+            type: 半角
+            length: 1
+        rows:
+          - ["0"]
+
+expected_request_body_messages:
+  - group_id: req1
+    id: RMYAML0002
+    directives:
+      file-type: Fixed
+      text-encoding: UTF-8
+    records:
+      - record_type: Data
+        fields:
+          - name: REQUEST_KEY
+            type: 半角
+            length: 10
+        rows:
+          - ["REQUEST002"]
+  - group_id: req2
+    id: RMYAML0002
+    directives:
+      file-type: Fixed
+      text-encoding: UTF-8
+    records:
+      - record_type: Data
+        fields:
+          - name: REQUEST_KEY
+            type: 半角
+            length: 10
+        rows:
+          - ["UNEXPECTED"]
+
+response_header_messages:
+  - group_id: resp1
+    id: RMYAML0002
+    records:
+      - record_type: Header
+        fields:
+          - name: DUMMY
+            type: 半角
+            length: 1
+        rows:
+          - ["0"]
+  - group_id: resp2
+    id: RMYAML0002
+    records:
+      - record_type: Header
+        fields:
+          - name: DUMMY
+            type: 半角
+            length: 1
+        rows:
+          - ["0"]
+
+response_body_messages:
+  - group_id: resp1
+    id: RMYAML0002
+    directives:
+      text-encoding: UTF-8
+    records:
+      - record_type: Data
+        fields:
+          - name: RESULT_KEY
+            type: 半角
+            length: 10
+        rows:
+          - ["RESPONSE02"]
+  - group_id: resp2
+    id: RMYAML0002
+    directives:
+      text-encoding: UTF-8
+    records:
+      - record_type: Data
+        fields:
+          - name: RESULT_KEY
+            type: 半角
+            length: 10
+        rows:
+          - ["RESPONSE02"]
