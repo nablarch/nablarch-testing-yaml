@@ -7,6 +7,7 @@ import nablarch.test.core.reader.YamlTestDataParser;
 import nablarch.test.core.util.interpreter.TestDataInterpreter;
 import nablarch.test.support.SystemRepositoryResource;
 import nablarch.test.support.db.helper.DatabaseTestRunner;
+import nablarch.test.support.db.helper.TargetDb;
 import nablarch.test.support.db.helper.VariousDbTestHelper;
 import org.junit.Before;
 import org.junit.BeforeClass;
@@ -17,6 +18,7 @@ import org.junit.runner.RunWith;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.Arrays;
 import java.util.List;
@@ -265,21 +267,44 @@ public class YamlColumnOmissionTest {
                 raw("00002", "VARCHAR2_COL"), is(nullValue()));
     }
 
-    /** (2): NOT NULL カラムでは、補完されず NULL のまま INSERT が試みられ失敗する。 */
+    /**
+     * (2): NOT NULL カラムでは、補完されず NULL のまま INSERT が試みられ失敗する。
+     *
+     * <p>
+     * 失敗が整合性制約違反であることを、SQL 標準の SQLState クラス {@code "23"}
+     * （integrity constraint violation）で判定する。NOT NULL 違反の SQLState は DB により
+     * 異なる（H2/PostgreSQL/DB2 は {@code 23502}、Oracle/SQL Server は {@code 23000}）が、
+     * いずれもクラス {@code "23"} に属するため、ベンダ非依存に検証できる。
+     * </p>
+     */
     @Test
     public void setupFailsWhenRowLevelOmittedColumnIsNotNull() {
         try {
             setUp("s3");
             fail("NOT NULL カラムに NULL を INSERT したのに例外が出なかった");
         } catch (RuntimeException e) {
-            Throwable t = e;
+            // SQLState は原因連鎖(getCause)だけでなく SQLException 固有の linked chain(getNextException)も辿る。
+            // SQL Server や一部 DB2 ドライバは getNextException 側にのみ SQLState を持つことがあるため。
+            String sqlState = null;
             StringBuilder sb = new StringBuilder();
-            while (t != null) {
-                sb.append(t.getClass().getName()).append(": ").append(t.getMessage()).append(" | ");
-                t = t.getCause();
+            for (Throwable t = e; t != null; t = t.getCause()) {
+                sb.append(t.getClass().getName()).append(": ")
+                        .append(t.getMessage() != null ? t.getMessage() : "(no message)").append(" | ");
+                if (sqlState == null && t instanceof SQLException) {
+                    for (SQLException se = (SQLException) t; se != null && sqlState == null;
+                            se = se.getNextException()) {
+                        if (se.getSQLState() != null) {
+                            sqlState = se.getSQLState();
+                        }
+                    }
+                }
             }
-            assertTrue("DB の NOT NULL 制約違反（SQLState 23502）であること: " + sb,
-                    sb.toString().contains("23502"));
+            // クラス "23" = 整合性制約違反。Oracle/SQL Server は NOT NULL も他制約も一律 23000 に集約するため、
+            // SQLState で NOT NULL 単独を特定することは原理的に不可能。本テストは固定フィクスチャ s3 により
+            // NOT NULL 違反のみが起きるので、クラス "23" で「制約違反が起きた」ことを全 DB 頑健に検証する。
+            assertTrue("DB の整合性制約違反（SQLState クラス 23）であること。実際の SQLState=" + sqlState
+                            + " / chain=" + sb,
+                    sqlState != null && sqlState.startsWith("23"));
         }
     }
 
@@ -288,14 +313,25 @@ public class YamlColumnOmissionTest {
      * （{@code TableData#insertData} が {@code row.getBoolean(columnName)} の結果を
      * unboxing してバインドするため）。NOT NULL 制約の有無に関わらず起きる
      * （{@code BOOL_COL} は NULL 許容カラムである）。
+     *
+     * <p>
+     * この NPE は {@code BOOL_COL} がネイティブの JDBC BOOLEAN 型にマッピングされる DB
+     * （H2・PostgreSQL）でのみ成立する。Oracle/DB2/SQL Server では {@code Boolean} が
+     * 別の型（NUMBER/SMALLINT/BIT）に写像され、バインド経路が異なって別の例外になるため、
+     * {@link TargetDb} で対象 DB を限定する。
+     * </p>
      */
     @Test
+    @TargetDb(include = {TargetDb.Db.H2, TargetDb.Db.POSTGRE_SQL})
     public void setupThrowsNpeWhenRowLevelOmittedColumnIsBoolean() {
         try {
             setUp("s8");
             fail("Boolean 型カラムの行内省略で NullPointerException が出なかった");
         } catch (NullPointerException e) {
-            // 期待どおり
+            assertTrue("NPE は TableData#insertData の Boolean unboxing 由来であること: " + e,
+                    Arrays.stream(e.getStackTrace()).anyMatch(
+                            f -> "nablarch.test.core.db.TableData".equals(f.getClassName())
+                                    && "insertData".equals(f.getMethodName())));
         }
     }
 
@@ -304,14 +340,24 @@ public class YamlColumnOmissionTest {
      * 明示した場合（省略ではなく明示的な記述）も同じ NullPointerException になる。
      * これは rows の description にある「行ごとに省略せず値を明示すること」という助言が、読み手が null を明示することで
      * 満たしてしまえる書き方になっており、その場合も NPE を防げないことの実証である。
+     *
+     * <p>
+     * {@link #setupThrowsNpeWhenRowLevelOmittedColumnIsBoolean()} と同じく、この NPE は
+     * {@code BOOL_COL} がネイティブ BOOLEAN 型にマッピングされる DB でのみ成立するため、
+     * {@link TargetDb} で H2・PostgreSQL に限定する。
+     * </p>
      */
     @Test
+    @TargetDb(include = {TargetDb.Db.H2, TargetDb.Db.POSTGRE_SQL})
     public void setupThrowsNpeWhenBooleanColumnIsExplicitNull() {
         try {
             setUp("s10");
             fail("Boolean 型カラムに明示的な null を書いても NullPointerException が出なかった");
         } catch (NullPointerException e) {
-            // 期待どおり
+            assertTrue("NPE は TableData#insertData の Boolean unboxing 由来であること: " + e,
+                    Arrays.stream(e.getStackTrace()).anyMatch(
+                            f -> "nablarch.test.core.db.TableData".equals(f.getClassName())
+                                    && "insertData".equals(f.getMethodName())));
         }
     }
 
