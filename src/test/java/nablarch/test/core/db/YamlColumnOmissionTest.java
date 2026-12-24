@@ -7,6 +7,7 @@ import nablarch.test.core.reader.YamlTestDataParser;
 import nablarch.test.core.util.interpreter.TestDataInterpreter;
 import nablarch.test.support.SystemRepositoryResource;
 import nablarch.test.support.db.helper.DatabaseTestRunner;
+import nablarch.test.support.db.helper.TargetDb;
 import nablarch.test.support.db.helper.VariousDbTestHelper;
 import org.junit.Before;
 import org.junit.BeforeClass;
@@ -17,6 +18,7 @@ import org.junit.runner.RunWith;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.Arrays;
 import java.util.List;
@@ -215,7 +217,10 @@ public class YamlColumnOmissionTest {
         setUp("s1");
         assertThat("可変長文字はデフォルト \" \"", raw("00001", "VARCHAR2_COL"), is((Object) " "));
         assertThat("NULL_COL もデフォルト \" \"", raw("00001", "NULL_COL"), is((Object) " "));
-        assertThat("Boolean はデフォルト false", raw("00001", "BOOL_COL"), is((Object) Boolean.FALSE));
+        // BOOL_COL は Oracle/DB2 では数値型で作られ raw 読みでは数値 0 が返るため、エンティティ経由で
+        // 読んで Boolean false を確かめる（nablarch-testing の TableDataTest と同じ考え方）。
+        assertThat("Boolean はデフォルト false",
+                VariousDbTestHelper.findById(TestTable.class, "00001", 1L).boolCol, is(false));
 
         setUp("s0");
         assertThat("数値型はデフォルト 0", raw("00001", "NUMBER_COL").toString(), is("0"));
@@ -265,22 +270,69 @@ public class YamlColumnOmissionTest {
                 raw("00002", "VARCHAR2_COL"), is(nullValue()));
     }
 
-    /** (2): NOT NULL カラムでは、補完されず NULL のまま INSERT が試みられ失敗する。 */
-    @Test
-    public void setupFailsWhenRowLevelOmittedColumnIsNotNull() {
+    /**
+     * s3（NOT NULL カラム {@code NUMBER_COL} を 2 行目で省略）を投入し、INSERT 失敗で送出される
+     * 原因 {@link SQLException} を取り出す。{@code getCause} の連鎖に加え、SQLException 固有の
+     * linked chain（{@code getNextException}）も辿る。DB2 はバッチ例外本体の SQLState が {@code null}
+     * で、実際の制約違反は {@code getNextException} の先にあるため。固定フィクスチャ s3 では NOT NULL
+     * 違反のみが起きるので、最初に SQLState を持つ {@link SQLException} を制約違反として返す。
+     */
+    private SQLException setupS3AndGetConstraintViolation() {
         try {
             setUp("s3");
-            fail("NOT NULL カラムに NULL を INSERT したのに例外が出なかった");
         } catch (RuntimeException e) {
-            Throwable t = e;
-            StringBuilder sb = new StringBuilder();
-            while (t != null) {
-                sb.append(t.getClass().getName()).append(": ").append(t.getMessage()).append(" | ");
-                t = t.getCause();
+            for (Throwable t = e; t != null; t = t.getCause()) {
+                if (t instanceof SQLException) {
+                    for (SQLException se = (SQLException) t; se != null; se = se.getNextException()) {
+                        if (se.getSQLState() != null) {
+                            return se;
+                        }
+                    }
+                }
             }
-            assertTrue("DB の NOT NULL 制約違反（SQLState 23502）であること: " + sb,
-                    sb.toString().contains("23502"));
+            throw new AssertionError("INSERT 失敗の原因に SQLState を持つ SQLException が見つからない: " + e, e);
         }
+        throw new AssertionError("NOT NULL カラム(NUMBER_COL)に NULL を INSERT したのに例外が出なかった");
+    }
+
+    /**
+     * (2): NOT NULL カラムでは、補完されず NULL のまま INSERT が試みられ失敗する（H2/PostgreSQL/DB2）。
+     *
+     * <p>
+     * NOT NULL 違反であることを SQLState {@code 23502}（SQL 標準。null 値の挿入違反）で判定する。
+     * Oracle/SQL Server は NOT NULL も他制約も一律 SQLState {@code 23000} に集約し SQLState では
+     * NOT NULL 単独を特定できないため、別メソッドに分けエラーコードで判定する。
+     * </p>
+     */
+    @Test
+    @TargetDb(include = {TargetDb.Db.H2, TargetDb.Db.POSTGRE_SQL, TargetDb.Db.DB2})
+    public void setupFailsWithSqlState23502WhenRowLevelOmittedColumnIsNotNull() {
+        assertThat("NOT NULL 違反の SQLState は 23502 であること",
+                setupS3AndGetConstraintViolation().getSQLState(), is("23502"));
+    }
+
+    /**
+     * (2) の Oracle 版: NOT NULL 違反は {@code ORA-01400}（エラーコード {@code 1400}）になる。
+     * SQLState は {@code 23000} に集約されるため、Nablarch の {@code OracleDialect} が一意制約違反を
+     * エラーコードで見分けるのと同様、エラーコードで判定する。
+     */
+    @Test
+    @TargetDb(include = {TargetDb.Db.ORACLE})
+    public void setupFailsWithErrorCode1400WhenRowLevelOmittedColumnIsNotNull() {
+        assertThat("NOT NULL 違反の Oracle エラーコードは 1400 であること",
+                setupS3AndGetConstraintViolation().getErrorCode(), is(1400));
+    }
+
+    /**
+     * (2) の SQL Server 版: NOT NULL 違反はエラーコード {@code 515} になる。
+     * SQLState は {@code 23000} に集約されるため、Nablarch の {@code SqlServerDialect} が一意制約違反を
+     * エラーコードで見分けるのと同様、エラーコードで判定する。
+     */
+    @Test
+    @TargetDb(include = {TargetDb.Db.SQL_SERVER})
+    public void setupFailsWithErrorCode515WhenRowLevelOmittedColumnIsNotNull() {
+        assertThat("NOT NULL 違反の SQL Server エラーコードは 515 であること",
+                setupS3AndGetConstraintViolation().getErrorCode(), is(515));
     }
 
     /**
@@ -288,14 +340,26 @@ public class YamlColumnOmissionTest {
      * （{@code TableData#insertData} が {@code row.getBoolean(columnName)} の結果を
      * unboxing してバインドするため）。NOT NULL 制約の有無に関わらず起きる
      * （{@code BOOL_COL} は NULL 許容カラムである）。
+     *
+     * <p>
+     * この NPE は {@code BOOL_COL} が JDBC の BOOLEAN／BIT 型にマッピングされ、NTF が {@code Boolean}
+     * として扱う DB（H2・PostgreSQL・SQL Server）で成立する。一方 Oracle・DB2 では {@code BOOL_COL}
+     * が数値型（{@code NUMBER}／{@code SMALLINT}）で作られ NTF が数値として扱うため、この経路を通らない
+     * （1 行目の {@code BOOL_COL: "true"} を数値へ変換できず {@link NumberFormatException} になる）。
+     * したがって {@link TargetDb} で Oracle・DB2 を除外する。
+     * </p>
      */
     @Test
+    @TargetDb(exclude = {TargetDb.Db.ORACLE, TargetDb.Db.DB2})
     public void setupThrowsNpeWhenRowLevelOmittedColumnIsBoolean() {
         try {
             setUp("s8");
             fail("Boolean 型カラムの行内省略で NullPointerException が出なかった");
         } catch (NullPointerException e) {
-            // 期待どおり
+            assertTrue("NPE は TableData#insertData の Boolean unboxing 由来であること: " + e,
+                    Arrays.stream(e.getStackTrace()).anyMatch(
+                            f -> "nablarch.test.core.db.TableData".equals(f.getClassName())
+                                    && "insertData".equals(f.getMethodName())));
         }
     }
 
@@ -304,14 +368,25 @@ public class YamlColumnOmissionTest {
      * 明示した場合（省略ではなく明示的な記述）も同じ NullPointerException になる。
      * これは rows の description にある「行ごとに省略せず値を明示すること」という助言が、読み手が null を明示することで
      * 満たしてしまえる書き方になっており、その場合も NPE を防げないことの実証である。
+     *
+     * <p>
+     * {@link #setupThrowsNpeWhenRowLevelOmittedColumnIsBoolean()} と同じく、この NPE は
+     * {@code BOOL_COL} を {@code Boolean} として扱う DB（H2・PostgreSQL・SQL Server）で成立する。
+     * Oracle・DB2 では {@code BOOL_COL} が数値型で作られ、{@code BOOL_COL: null} は例外にならず NULL が
+     * INSERT されるため、{@link TargetDb} で Oracle・DB2 を除外する。
+     * </p>
      */
     @Test
+    @TargetDb(exclude = {TargetDb.Db.ORACLE, TargetDb.Db.DB2})
     public void setupThrowsNpeWhenBooleanColumnIsExplicitNull() {
         try {
             setUp("s10");
             fail("Boolean 型カラムに明示的な null を書いても NullPointerException が出なかった");
         } catch (NullPointerException e) {
-            // 期待どおり
+            assertTrue("NPE は TableData#insertData の Boolean unboxing 由来であること: " + e,
+                    Arrays.stream(e.getStackTrace()).anyMatch(
+                            f -> "nablarch.test.core.db.TableData".equals(f.getClassName())
+                                    && "insertData".equals(f.getMethodName())));
         }
     }
 
@@ -320,8 +395,15 @@ public class YamlColumnOmissionTest {
      * NullInterpreter を含まないため、クォート付き {@code "null"} は文字列のまま Boolean 型カラムへ
      * 渡され、NullPointerException にならずに INSERT できる。クォートなし小文字 {@code null} を明示した
      * 場合（{@code setupThrowsNpeWhenBooleanColumnIsExplicitNull}）との違いを固定する。
+     *
+     * <p>
+     * Oracle・DB2 では {@code BOOL_COL} が数値型（{@code NUMBER}／{@code SMALLINT}）で作られ NTF が
+     * 数値として扱うため、クォート付き {@code "null"} を数値へ変換できず {@link NumberFormatException}
+     * になる。本ケースの対象外として {@link TargetDb} で Oracle・DB2 を除外する。
+     * </p>
      */
     @Test
+    @TargetDb(exclude = {TargetDb.Db.ORACLE, TargetDb.Db.DB2})
     public void setupSucceedsWhenBooleanColumnIsQuotedNullString() throws Exception {
         // When: NullPointerException にならずに INSERT できること
         setUp("s11");
