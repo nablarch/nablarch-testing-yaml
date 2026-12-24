@@ -339,14 +339,15 @@ public class YamlColumnOmissionTest {
      * （{@code BOOL_COL} は NULL 許容カラムである）。
      *
      * <p>
-     * この NPE は {@code BOOL_COL} がネイティブの JDBC BOOLEAN 型にマッピングされる DB
-     * （H2・PostgreSQL）でのみ成立する。Oracle/DB2/SQL Server では {@code Boolean} が
-     * 別の型（NUMBER/SMALLINT/BIT）に写像され、バインド経路が異なって別の例外になるため、
-     * {@link TargetDb} で対象 DB を限定する。
+     * この NPE は {@code BOOL_COL} が JDBC の BOOLEAN／BIT 型にマッピングされ、NTF が {@code Boolean}
+     * として扱う DB（H2・PostgreSQL・SQL Server）で成立する。一方 Oracle・DB2 では {@code BOOL_COL}
+     * が数値型（{@code NUMBER}／{@code SMALLINT}）で作られ NTF が数値として扱うため、この経路を通らない
+     * （1 行目の {@code BOOL_COL: "true"} を数値へ変換できず {@link NumberFormatException} になる）。
+     * したがって {@link TargetDb} で Oracle・DB2 を除外する。
      * </p>
      */
     @Test
-    @TargetDb(include = {TargetDb.Db.H2, TargetDb.Db.POSTGRE_SQL})
+    @TargetDb(exclude = {TargetDb.Db.ORACLE, TargetDb.Db.DB2})
     public void setupThrowsNpeWhenRowLevelOmittedColumnIsBoolean() {
         try {
             setUp("s8");
@@ -367,12 +368,13 @@ public class YamlColumnOmissionTest {
      *
      * <p>
      * {@link #setupThrowsNpeWhenRowLevelOmittedColumnIsBoolean()} と同じく、この NPE は
-     * {@code BOOL_COL} がネイティブ BOOLEAN 型にマッピングされる DB でのみ成立するため、
-     * {@link TargetDb} で H2・PostgreSQL に限定する。
+     * {@code BOOL_COL} を {@code Boolean} として扱う DB（H2・PostgreSQL・SQL Server）で成立する。
+     * Oracle・DB2 では {@code BOOL_COL} が数値型で作られ、{@code BOOL_COL: null} は例外にならず NULL が
+     * INSERT されるため、{@link TargetDb} で Oracle・DB2 を除外する。
      * </p>
      */
     @Test
-    @TargetDb(include = {TargetDb.Db.H2, TargetDb.Db.POSTGRE_SQL})
+    @TargetDb(exclude = {TargetDb.Db.ORACLE, TargetDb.Db.DB2})
     public void setupThrowsNpeWhenBooleanColumnIsExplicitNull() {
         try {
             setUp("s10");
