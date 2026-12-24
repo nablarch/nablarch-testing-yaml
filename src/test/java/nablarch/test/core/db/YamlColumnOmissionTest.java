@@ -392,8 +392,15 @@ public class YamlColumnOmissionTest {
      * NullInterpreter を含まないため、クォート付き {@code "null"} は文字列のまま Boolean 型カラムへ
      * 渡され、NullPointerException にならずに INSERT できる。クォートなし小文字 {@code null} を明示した
      * 場合（{@code setupThrowsNpeWhenBooleanColumnIsExplicitNull}）との違いを固定する。
+     *
+     * <p>
+     * Oracle・DB2 では {@code BOOL_COL} が数値型（{@code NUMBER}／{@code SMALLINT}）で作られ NTF が
+     * 数値として扱うため、クォート付き {@code "null"} を数値へ変換できず {@link NumberFormatException}
+     * になる。本ケースの対象外として {@link TargetDb} で Oracle・DB2 を除外する。
+     * </p>
      */
     @Test
+    @TargetDb(exclude = {TargetDb.Db.ORACLE, TargetDb.Db.DB2})
     public void setupSucceedsWhenBooleanColumnIsQuotedNullString() throws Exception {
         // When: NullPointerException にならずに INSERT できること
         setUp("s11");
