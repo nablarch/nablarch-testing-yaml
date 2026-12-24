@@ -268,44 +268,68 @@ public class YamlColumnOmissionTest {
     }
 
     /**
-     * (2): NOT NULL カラムでは、補完されず NULL のまま INSERT が試みられ失敗する。
-     *
-     * <p>
-     * 失敗が整合性制約違反であることを、SQL 標準の SQLState クラス {@code "23"}
-     * （integrity constraint violation）で判定する。NOT NULL 違反の SQLState は DB により
-     * 異なる（H2/PostgreSQL/DB2 は {@code 23502}、Oracle/SQL Server は {@code 23000}）が、
-     * いずれもクラス {@code "23"} に属するため、ベンダ非依存に検証できる。
-     * </p>
+     * s3（NOT NULL カラム {@code NUMBER_COL} を 2 行目で省略）を投入し、INSERT 失敗で送出される
+     * 原因 {@link SQLException} を取り出す。{@code getCause} の連鎖に加え、SQLException 固有の
+     * linked chain（{@code getNextException}）も辿る。DB2 はバッチ例外本体の SQLState が {@code null}
+     * で、実際の制約違反は {@code getNextException} の先にあるため。固定フィクスチャ s3 では NOT NULL
+     * 違反のみが起きるので、最初に SQLState を持つ {@link SQLException} を制約違反として返す。
      */
-    @Test
-    public void setupFailsWhenRowLevelOmittedColumnIsNotNull() {
+    private SQLException setupS3AndGetConstraintViolation() {
         try {
             setUp("s3");
-            fail("NOT NULL カラムに NULL を INSERT したのに例外が出なかった");
         } catch (RuntimeException e) {
-            // SQLState は原因連鎖(getCause)だけでなく SQLException 固有の linked chain(getNextException)も辿る。
-            // SQL Server や一部 DB2 ドライバは getNextException 側にのみ SQLState を持つことがあるため。
-            String sqlState = null;
-            StringBuilder sb = new StringBuilder();
             for (Throwable t = e; t != null; t = t.getCause()) {
-                sb.append(t.getClass().getName()).append(": ")
-                        .append(t.getMessage() != null ? t.getMessage() : "(no message)").append(" | ");
-                if (sqlState == null && t instanceof SQLException) {
-                    for (SQLException se = (SQLException) t; se != null && sqlState == null;
-                            se = se.getNextException()) {
+                if (t instanceof SQLException) {
+                    for (SQLException se = (SQLException) t; se != null; se = se.getNextException()) {
                         if (se.getSQLState() != null) {
-                            sqlState = se.getSQLState();
+                            return se;
                         }
                     }
                 }
             }
-            // クラス "23" = 整合性制約違反。Oracle/SQL Server は NOT NULL も他制約も一律 23000 に集約するため、
-            // SQLState で NOT NULL 単独を特定することは原理的に不可能。本テストは固定フィクスチャ s3 により
-            // NOT NULL 違反のみが起きるので、クラス "23" で「制約違反が起きた」ことを全 DB 頑健に検証する。
-            assertTrue("DB の整合性制約違反（SQLState クラス 23）であること。実際の SQLState=" + sqlState
-                            + " / chain=" + sb,
-                    sqlState != null && sqlState.startsWith("23"));
+            throw new AssertionError("INSERT 失敗の原因に SQLState を持つ SQLException が見つからない: " + e, e);
         }
+        throw new AssertionError("NOT NULL カラム(NUMBER_COL)に NULL を INSERT したのに例外が出なかった");
+    }
+
+    /**
+     * (2): NOT NULL カラムでは、補完されず NULL のまま INSERT が試みられ失敗する（H2/PostgreSQL/DB2）。
+     *
+     * <p>
+     * NOT NULL 違反であることを SQLState {@code 23502}（SQL 標準。null 値の挿入違反）で判定する。
+     * Oracle/SQL Server は NOT NULL も他制約も一律 SQLState {@code 23000} に集約し SQLState では
+     * NOT NULL 単独を特定できないため、別メソッドに分けエラーコードで判定する。
+     * </p>
+     */
+    @Test
+    @TargetDb(include = {TargetDb.Db.H2, TargetDb.Db.POSTGRE_SQL, TargetDb.Db.DB2})
+    public void setupFailsWithSqlState23502WhenRowLevelOmittedColumnIsNotNull() {
+        assertThat("NOT NULL 違反の SQLState は 23502 であること",
+                setupS3AndGetConstraintViolation().getSQLState(), is("23502"));
+    }
+
+    /**
+     * (2) の Oracle 版: NOT NULL 違反は {@code ORA-01400}（エラーコード {@code 1400}）になる。
+     * SQLState は {@code 23000} に集約されるため、Nablarch の {@code OracleDialect} が一意制約違反を
+     * エラーコードで見分けるのと同様、エラーコードで判定する。
+     */
+    @Test
+    @TargetDb(include = {TargetDb.Db.ORACLE})
+    public void setupFailsWithErrorCode1400WhenRowLevelOmittedColumnIsNotNull() {
+        assertThat("NOT NULL 違反の Oracle エラーコードは 1400 であること",
+                setupS3AndGetConstraintViolation().getErrorCode(), is(1400));
+    }
+
+    /**
+     * (2) の SQL Server 版: NOT NULL 違反はエラーコード {@code 515} になる。
+     * SQLState は {@code 23000} に集約されるため、Nablarch の {@code SqlServerDialect} が一意制約違反を
+     * エラーコードで見分けるのと同様、エラーコードで判定する。
+     */
+    @Test
+    @TargetDb(include = {TargetDb.Db.SQL_SERVER})
+    public void setupFailsWithErrorCode515WhenRowLevelOmittedColumnIsNotNull() {
+        assertThat("NOT NULL 違反の SQL Server エラーコードは 515 であること",
+                setupS3AndGetConstraintViolation().getErrorCode(), is(515));
     }
 
     /**
