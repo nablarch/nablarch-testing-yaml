@@ -217,7 +217,10 @@ public class YamlColumnOmissionTest {
         setUp("s1");
         assertThat("可変長文字はデフォルト \" \"", raw("00001", "VARCHAR2_COL"), is((Object) " "));
         assertThat("NULL_COL もデフォルト \" \"", raw("00001", "NULL_COL"), is((Object) " "));
-        assertThat("Boolean はデフォルト false", raw("00001", "BOOL_COL"), is((Object) Boolean.FALSE));
+        // BOOL_COL は Oracle/DB2 では数値型で作られ raw 読みでは数値 0 が返るため、エンティティ経由で
+        // 読んで Boolean false を確かめる（nablarch-testing の TableDataTest と同じ考え方）。
+        assertThat("Boolean はデフォルト false",
+                VariousDbTestHelper.findById(TestTable.class, "00001", 1L).boolCol, is(false));
 
         setUp("s0");
         assertThat("数値型はデフォルト 0", raw("00001", "NUMBER_COL").toString(), is("0"));
